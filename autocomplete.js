@@ -43,6 +43,11 @@ class MedicoAutocomplete {
   attachEventListeners() {
     // Listener global para inputs
     document.addEventListener('input', (e) => {
+      if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('autocompleteMedicos')) {
+        this.hideSuggestions();
+        return;
+      }
+
       // Ignora eventos que não foram disparados pelo usuário (como o espelhamento automático)
       if (!e.isTrusted) return;
 
@@ -59,6 +64,11 @@ class MedicoAutocomplete {
 
     // Listener para teclas
     document.addEventListener('keydown', (e) => {
+      if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('autocompleteMedicos')) {
+        this.hideSuggestions();
+        return;
+      }
+
       if (this.isVisible && this.isMedicoField(e.target)) {
         this.handleKeydown(e);
       }
@@ -80,6 +90,10 @@ class MedicoAutocomplete {
     
     // Listener para focus - mostra indicador
     document.addEventListener('focus', (e) => {
+      if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('autocompleteMedicos')) {
+        return;
+      }
+
       if (this.isMedicoField(e.target)) {
         // Adiciona placeholder temporário
         if (!e.target.placeholder) {

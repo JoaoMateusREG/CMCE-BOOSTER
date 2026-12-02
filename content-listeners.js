@@ -6,18 +6,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'preencherDados') {
     preencherDadosNoFormulario(request.dados);
   } else if (request.action === 'inserirCNS') {
-    const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input');
+    const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
     if (cnsInput) {
-      cnsInput.value = request.valor;
-      cnsInput.dispatchEvent(new Event('input', { bubbles: true }));
-      cnsInput.dispatchEvent(new Event('change', { bubbles: true }));
+      preencherInputAngular(cnsInput, request.valor);
     }
   } else if (request.action === 'inserirCPF') {
-    const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input');
+    const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
     if (cpfInput) {
-      cpfInput.value = request.valor;
-      cpfInput.dispatchEvent(new Event('input', { bubbles: true }));
-      cpfInput.dispatchEvent(new Event('change', { bubbles: true }));
+      preencherInputAngular(cpfInput, request.valor);
     }
   }
   

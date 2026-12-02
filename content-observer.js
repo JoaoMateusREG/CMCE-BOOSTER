@@ -40,10 +40,12 @@ const observerUnificado = new MutationObserver((mutations) => {
       atualizarHeaderSistema();
       destacarCidadaosIncompletos();
       adicionarBotaoContinuar();
+      reposicionarBotaoLimpar();
       inicializarBloqueioCid();
 
       // Autoclick na tela inicial se vier do botão "Continuar Cadastrando"
-      if (sessionStorage.getItem('boosterAutoNovoCadastro') === 'true') {
+      if ((typeof isFuncionalidadeAtiva !== 'function' || isFuncionalidadeAtiva('botaoContinuar')) &&
+          sessionStorage.getItem('boosterAutoNovoCadastro') === 'true') {
         const btnNovo = Array.from(document.querySelectorAll('button')).find(b => b.title === 'Solicitação de procedimento');
         if (btnNovo && !btnNovo.disabled) {
           sessionStorage.removeItem('boosterAutoNovoCadastro');

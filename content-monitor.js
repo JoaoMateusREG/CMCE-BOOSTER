@@ -1,6 +1,40 @@
 // ============================================
 // FUNCIONALIDADE 3: MONITOR DE ELEMENTOS
 // ============================================
+const gifsModalAviso = [
+  'assets/gif/gato1.gif',
+  'assets/gif/gato2.gif',
+  'assets/gif/gato4.gif'
+];
+
+function criarIconeModalAviso() {
+  const criarFallback = () => {
+    const icone = document.createElement("span");
+    icone.className = "monitor-icone";
+    icone.textContent = "⚠️";
+    return icone;
+  };
+
+  try {
+    if (!chrome || !chrome.runtime || !chrome.runtime.id) {
+      return criarFallback();
+    }
+    const gifPath = gifsModalAviso[Math.floor(Math.random() * gifsModalAviso.length)];
+    const img = document.createElement("img");
+    img.className = "monitor-gif";
+    img.src = chrome.runtime.getURL(gifPath);
+    img.alt = "Aviso";
+    img.onerror = () => {
+      if (img.parentNode) {
+        img.replaceWith(criarFallback());
+      }
+    };
+    return img;
+  } catch (e) {
+    return criarFallback();
+  }
+}
+
 function exibirNotificacao(mensagem, persistente = false, ehErro = false) {
   if (fechadaManualmente && mensagemAtual === mensagem) {
     return;
@@ -21,9 +55,7 @@ function exibirNotificacao(mensagem, persistente = false, ehErro = false) {
   const notificacao = document.createElement("div");
   notificacao.className = "monitor-notificacao";
 
-  const icone = document.createElement("span");
-  icone.className = "monitor-icone";
-  icone.textContent = "⚠️";
+  const icone = criarIconeModalAviso();
 
   const textoMensagem = document.createElement("div");
   textoMensagem.className = "monitor-texto";
@@ -85,6 +117,11 @@ function removerNotificacao() {
 }
 
 function verificarBloqueios(notificar = false) {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('bloqueioEndereco')) {
+    desbloquearCamposGlobais();
+    return;
+  }
+
   if (isPacienteVilaUrucuba || isPacienteCidadeInvalida) {
     bloquearCamposGlobais();
     if (notificar) {
@@ -210,30 +247,45 @@ function verificarElemento(elemento) {
       : valor.includes(valorEsperado);
 
     if (corresponde) {
-      const temFaixaEtaria = (regra.idadeMin !== undefined && regra.idadeMax !== undefined);
+      const temMin = (regra.idadeMin !== undefined && regra.idadeMin !== null && regra.idadeMin !== '');
+      const temMax = (regra.idadeMax !== undefined && regra.idadeMax !== null && regra.idadeMax !== '');
+      const temFaixaEtaria = (temMin || temMax);
       const isColonoscopia = regra.valorEsperado.toUpperCase().includes("COLONOSCOPIA");
+      const textoRegra = (regra.mensagem || '').trim();
 
       if (temFaixaEtaria || isColonoscopia) {
-        const minIdade = regra.idadeMin !== undefined ? regra.idadeMin : (valorEsperado.includes("ALFA") ? 14 : 18);
-        const maxIdade = regra.idadeMax !== undefined ? regra.idadeMax : (valorEsperado.includes("ALFA") ? 69 : 65);
-        
-        const idade = obterIdadeDoPaciente();
-        let msg = regra.mensagem;
+        const minIdade = temMin
+          ? Number(regra.idadeMin)
+          : (isColonoscopia ? (valorEsperado.includes("ALFA") ? 14 : 18) : null);
+        const maxIdade = temMax
+          ? Number(regra.idadeMax)
+          : (isColonoscopia ? (valorEsperado.includes("ALFA") ? 69 : 65) : null);
+
+        let faixaTexto = '';
+        if (minIdade !== null && maxIdade !== null) {
+          faixaTexto = `(${minIdade} a ${maxIdade} anos)`;
+        } else if (minIdade !== null) {
+          faixaTexto = `(mínimo ${minIdade} anos)`;
+        } else if (maxIdade !== null) {
+          faixaTexto = `(máximo ${maxIdade} anos)`;
+        }
+
+        let msg = textoRegra;
         let estErro = false;
 
         if (idade !== null) {
-          const ultrapassouLimite = (idade > maxIdade || idade < minIdade);
+          const abaixoMin = (minIdade !== null && idade < minIdade);
+          const acimaMax = (maxIdade !== null && idade > maxIdade);
+          const ultrapassouLimite = (abaixoMin || acimaMax);
 
           if (ultrapassouLimite) {
-            // Se passar da idade, mostra mensagem simplificada e direta
-            msg = `IDADE DO PACIENTE: ${idade} anos\n\nO paciente ultrapassa a faixa etária permitida para este procedimento (${minIdade} a ${maxIdade} anos).`;
+            msg = `IDADE DO PACIENTE: ${idade} anos\n\nO paciente está fora da faixa etária permitida para este item ${faixaTexto}.`;
           } else {
-            // Se adequado à faixa etária, mostra a idade e toda a mensagem correta
-            msg = `IDADE DO PACIENTE: ${idade} anos\n\n${regra.mensagem}`;
+            msg = `IDADE DO PACIENTE: ${idade} anos\n\n${textoRegra || `Dentro do limite de idade permitido ${faixaTexto}.`}`;
           }
 
-          if (isColonoscopia) {
-            // Caso especial colonoscopia:
+          if (isColonoscopia && !temFaixaEtaria) {
+            // Caso especial colonoscopia padrão:
             // - Ultrapassou ambas (idade > 69) -> vermelho
             // - Ultrapassou apenas uma (idade > 65 e <= 69) -> amarelo
             // - Igual ou 1 ano mais novo que o limite do procedimento selecionado -> amarelo
@@ -246,22 +298,24 @@ function verificarElemento(elemento) {
               estErro = false;
             }
           } else {
-            // Lógica geral para outros procedimentos com faixa etária:
+            // Lógica geral para itens com limite de idade:
             // - Se ultrapassou o limite -> vermelho
             // - Se igual ou apenas 1 ano mais novo que o máximo -> amarelo
             // - Resto -> verde
             if (ultrapassouLimite) {
               estErro = 'erro';
-            } else if (idade === maxIdade || idade === (maxIdade - 1)) {
+            } else if (maxIdade !== null && (idade === maxIdade || idade === (maxIdade - 1))) {
               estErro = 'aviso';
             } else {
               estErro = false;
             }
           }
+        } else if (!msg) {
+          msg = `Limite de idade configurado para este item ${faixaTexto}.`;
         }
         exibirNotificacao(prefixoIdade + msg, false, estErro ? estErro : (isMenor14 ? 'aviso' : false));
       } else {
-        let msgFinal = regra.mensagem;
+        let msgFinal = textoRegra;
         if (idade !== null) {
           msgFinal = `IDADE DO PACIENTE: ${idade} anos\n\n` + msgFinal;
         }
@@ -276,6 +330,8 @@ function verificarElemento(elemento) {
 
 function inicializarEspelhamentoCampos() {
   document.addEventListener('input', (e) => {
+    if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('espelhamentoCampos')) return;
+
     const source = e.target;
     if (source.tagName === 'TEXTAREA' && source.getAttribute('controllabel') === 'Hipótese Diagnóstica') {
       const target = document.querySelector('textarea[controllabel="Informação Complementar"]');

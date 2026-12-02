@@ -165,6 +165,11 @@ function obterCodigoCidAtual() {
 }
 
 function verificarCidPrincipalPreenchido() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('bloqueioCid')) {
+    desbloquearCamposHipoteseInfo();
+    return;
+  }
+
   const codigoNovo = obterCodigoCidAtual();
   const temCid = codigoNovo.length >= 3;
 
@@ -223,6 +228,11 @@ function verificarCidPrincipalPreenchido() {
 let cidDocumentClickListenerAtivo = false;
 
 function inicializarBloqueioCid() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('bloqueioCid')) {
+    desbloquearCamposHipoteseInfo();
+    return;
+  }
+
   const cidInput = document.querySelector('p-inputmask[formcontrolname="codigoCidPrincipal"] input');
   const hipotese = document.querySelector('textarea[controllabel="Hipótese Diagnóstica"]');
   

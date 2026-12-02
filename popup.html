@@ -481,7 +481,8 @@
     }
 
     /* Geral Tab Elements */
-    #ok-message {
+    #ok-message,
+    #sisreg-cred-message {
       display: none;
       text-align: center;
       color: #065f46;
@@ -492,6 +493,153 @@
       border-radius: 6px;
       padding: 8px;
       margin-top: 12px;
+      animation: fadeIn 0.3s;
+    }
+
+    #ok-message.error,
+    #sisreg-cred-message.error {
+      color: #991b1b;
+      background: #fee2e2;
+      border-color: #fecaca;
+    }
+
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrapper input {
+      padding-right: 36px;
+    }
+
+    .btn-toggle-visibility {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px;
+      color: #64748b;
+      line-height: 1;
+    }
+
+    .btn-toggle-visibility:hover {
+      color: #1e293b;
+    }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .card-header-row .card-title {
+      margin-bottom: 0;
+    }
+
+    .cred-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .cred-badge.saved {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-row .btn {
+      flex: 1;
+    }
+
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .feature-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .feature-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .feature-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.3;
+    }
+
+    .feature-desc {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .feature-item .switch {
+      flex-shrink: 0;
+    }
+
+    .btn-xs-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-xs {
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-xs:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    #features-message {
+      display: none;
+      text-align: center;
+      color: #065f46;
+      font-weight: 600;
+      font-size: 12px;
+      background: #d1fae5;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 10px;
       animation: fadeIn 0.3s;
     }
 
@@ -533,14 +681,59 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Configurações Gerais</div>
-      <div class="switch-container">
-        <span class="switch-label">Remover telas de carregamento automaticamente</span>
+      <div class="card-header-row">
+        <div class="card-title">Acesso Automático SISREG</div>
+        <span class="cred-badge" id="sisreg-cred-badge">Não configurado</span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sisreg-usuario">Operador (Login)</label>
+          <input type="text" class="form-control" id="sisreg-usuario" placeholder="Operador SISREG" autocomplete="off" style="text-transform: none;">
+        </div>
+        <div class="form-group">
+          <label for="sisreg-senha">Senha</label>
+          <div class="password-wrapper">
+            <input type="password" class="form-control" id="sisreg-senha" placeholder="Senha SISREG" autocomplete="off" style="text-transform: none;">
+            <button type="button" class="btn-toggle-visibility" id="btn-toggle-sisreg-senha" title="Mostrar/Ocultar senha">👁️</button>
+          </div>
+        </div>
+      </div>
+      <div class="switch-container" style="margin-bottom: 10px;">
+        <span class="switch-label">Fazer login automático ao abrir o SISREG</span>
         <label class="switch">
-          <input type="checkbox" id="toggleRemover">
+          <input type="checkbox" id="toggleAutoLoginSisreg" checked>
           <span class="slider"></span>
         </label>
       </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-success" id="btn-salvar-sisreg">💾 Salvar Credenciais</button>
+        <button type="button" class="btn btn-primary" id="btn-abrir-sisreg">🌐 Abrir SISREG</button>
+        <button type="button" class="btn btn-danger" id="btn-limpar-sisreg" title="Limpar credenciais salvas" style="flex: 0 0 auto; width: auto; padding: 10px 12px;">🗑️</button>
+      </div>
+      <div id="sisreg-cred-message"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-row">
+        <div class="card-title">Funcionalidades da Extensão</div>
+        <div class="btn-xs-group">
+          <button type="button" class="btn-xs" id="btn-ativar-todas">Ativar todas</button>
+          <button type="button" class="btn-xs" id="btn-desativar-todas">Desativar todas</button>
+        </div>
+      </div>
+      <div class="feature-list" id="features-list">
+        <div class="feature-item">
+          <div class="feature-info">
+            <div class="feature-title">Remover telas de carregamento</div>
+            <div class="feature-desc">Remove automaticamente o overlay de loading do sistema</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleRemover">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div id="features-message"></div>
     </div>
 
     <button class="btn btn-secondary" id="mostrarAtalhos">⌨️ Ver Atalhos do Autocomplete</button>
@@ -564,6 +757,16 @@
       <div class="form-group">
         <label>Item de Agendamento</label>
         <input type="text" class="form-control" id="prediag-item" placeholder="Ex: CONSULTA EM OFTALMOLOGIA">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Idade Mínima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="prediag-min" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Idade Máxima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="prediag-max" placeholder="130">
+        </div>
       </div>
       <div class="form-group">
         <label>Diagnósticos (um por linha)</label>
@@ -672,12 +875,12 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Idade Mínima</label>
-          <input type="number" class="form-control" id="proc-min" placeholder="0">
+          <label>Idade Mínima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="proc-min" placeholder="0">
         </div>
         <div class="form-group">
-          <label>Idade Máxima</label>
-          <input type="number" class="form-control" id="proc-max" placeholder="130">
+          <label>Idade Máxima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="proc-max" placeholder="130">
         </div>
       </div>
       <div class="checkbox-group">
@@ -723,6 +926,16 @@
       <div class="form-group">
         <label>Código do CID ou Termo</label>
         <input type="text" class="form-control" id="cid-codigo" placeholder="Ex: H.35 ou RETINOPATIA">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Idade Mínima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="cid-min" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Idade Máxima (opcional)</label>
+          <input type="number" min="0" class="form-control" id="cid-max" placeholder="130">
+        </div>
       </div>
       <div class="checkbox-group">
         <input type="checkbox" id="cid-exato" checked>

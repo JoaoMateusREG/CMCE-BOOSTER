@@ -2,9 +2,30 @@
 // DESTAQUE DE CIDADÃOS INCOMPLETOS
 // ============================================
 function destacarCidadaosIncompletos() {
+  const rows = document.querySelectorAll('app-pesquisa-cidadao p-table .ui-table-tbody tr:not(.empty-row)');
+
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('destaqueIncompletos')) {
+    rows.forEach(row => {
+      const tdId = row.querySelector('td:nth-child(1)');
+      const tdNome = row.querySelector('td:nth-child(3)');
+      if (tdId) {
+        const badgeId = tdId.querySelector('.badge-incompleto');
+        if (badgeId) badgeId.remove();
+        tdId.style.color = '';
+        tdId.style.fontWeight = '';
+      }
+      if (tdNome) {
+        const badgeNome = tdNome.querySelector('.badge-incompleto');
+        if (badgeNome) badgeNome.remove();
+        tdNome.style.color = '';
+        tdNome.style.fontWeight = '';
+      }
+    });
+    return;
+  }
+
   if (!window.cidadaosIncompletos || window.cidadaosIncompletos.size === 0) return;
   
-  const rows = document.querySelectorAll('app-pesquisa-cidadao p-table .ui-table-tbody tr:not(.empty-row)');
   rows.forEach(row => {
     const tdId = row.querySelector('td:nth-child(1)');
     const tdNome = row.querySelector('td:nth-child(3)');
@@ -41,6 +62,8 @@ function destacarCidadaosIncompletos() {
         // Impede o duplo clique se estiver incompleto
         if (!row.dataset.bloqueioDblClick) {
           row.addEventListener('dblclick', (e) => {
+            if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('destaqueIncompletos')) return;
+            if (!row.querySelector('.badge-incompleto')) return;
             e.stopPropagation();
             e.preventDefault();
             alert('CMCE BOOSTER: Cadastro INCOMPLETO!\nPor favor, selecione com um clique apenas e utilize o botão "Editar" (ícone de arquivo) logo abaixo para corrigir as informações pendentes antes de prosseguir.');
@@ -61,6 +84,12 @@ function destacarCidadaosIncompletos() {
 // CONTINUAR CADASTRO (EVITAR SAIR DA PÁGINA)
 // ============================================
 function adicionarBotaoContinuar() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('botaoContinuar')) {
+    const btnExistente = document.getElementById('btn-continuar-booster');
+    if (btnExistente) btnExistente.remove();
+    return;
+  }
+
   const dialog = document.querySelector('app-dialog-impressao-relatorio');
   if (dialog && !document.getElementById('btn-continuar-booster')) {
     const botaoNaoOriginal = Array.from(dialog.querySelectorAll('button')).find(btn => btn.textContent.includes('Não'));
@@ -131,4 +160,39 @@ function adicionarBotaoContinuar() {
       }
     }
   }
+}
+
+// ============================================
+// REPOSICIONAR BOTÃO LIMPAR (PENÚLTIMO ELEMENTO)
+// ============================================
+function reposicionarBotaoLimpar() {
+  const containers = document.querySelectorAll('.div-botoes');
+  containers.forEach(divBotoes => {
+    const btnLimpar = divBotoes.querySelector('button[title="Limpar"]');
+    if (!btnLimpar || !btnLimpar.parentElement) return;
+
+    const parent = btnLimpar.parentElement;
+    const ativo = typeof isFuncionalidadeAtiva !== 'function' || isFuncionalidadeAtiva('moverBotaoLimpar');
+
+    if (!ativo) {
+      if (btnLimpar.dataset.boosterMovido === 'true') {
+        const btnSalvar = parent.querySelector('button[title="Salvar"]');
+        if (btnSalvar && btnSalvar.nextElementSibling !== btnLimpar) {
+          btnSalvar.insertAdjacentElement('afterend', btnLimpar);
+        }
+        delete btnLimpar.dataset.boosterMovido;
+      }
+      return;
+    }
+
+    const botoes = Array.from(parent.children).filter(el => el.tagName === 'BUTTON');
+    const outrosBotoes = botoes.filter(b => b !== btnLimpar);
+    if (outrosBotoes.length === 0) return;
+
+    const ultimoBotao = outrosBotoes[outrosBotoes.length - 1];
+    if (btnLimpar.nextElementSibling !== ultimoBotao) {
+      parent.insertBefore(btnLimpar, ultimoBotao);
+      btnLimpar.dataset.boosterMovido = 'true';
+    }
+  });
 }

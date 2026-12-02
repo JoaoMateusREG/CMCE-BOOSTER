@@ -2,6 +2,15 @@
 // CUSTOMIZAÇÃO DO SISTEMA
 // ============================================
 function atualizarHeaderSistema() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('customizacaoVisual')) {
+    const labels = document.querySelectorAll('label.system-name[data-booster-modificado="true"]');
+    labels.forEach(label => {
+      label.textContent = 'Central de Marcação de Consultas e Exames';
+      delete label.dataset.boosterModificado;
+    });
+    return;
+  }
+
   // Injeta a fonte Honk se ainda não estiver na página
   if (!document.getElementById('fonte-honk-booster')) {
     const link1 = document.createElement('link');
@@ -38,14 +47,32 @@ function atualizarHeaderSistema() {
 // ============================================
 // SUBSTITUIÇÃO DE FOTO DO CIDADÃO
 // ============================================
-const imagensAssets = ['dog.jpg', 'gato.jpg'];
-for (let i = 2; i <= 30; i++) {
+const imagensAssets = [
+  'dog.jpg',
+  'dog1.jpg',
+  'gato.jpg'
+];
+for (let i = 2; i <= 47; i++) {
   imagensAssets.push(`gato${i}.jpg`);
+}
+for (let i = 48; i <= 59; i++) {
+  imagensAssets.push(`gato${i}.gif`);
 }
 
 let blockImageReplacement = false;
 
 function substituirFotoCidadao() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('customizacaoVisual')) {
+    const fotosAlteradas = document.querySelectorAll('img.foto-cidadao[data-booster-foto-alterada="true"]');
+    fotosAlteradas.forEach(img => {
+      if (img.dataset.boosterOrigSrc) {
+        img.src = img.dataset.boosterOrigSrc;
+      }
+      img.removeAttribute('data-booster-foto-alterada');
+    });
+    return;
+  }
+
   if (blockImageReplacement) return;
   
   // Pega apenas as fotos que ainda não tentamos alterar
@@ -53,6 +80,7 @@ function substituirFotoCidadao() {
   fotos.forEach(img => {
     if (img.src && img.src.includes('cidadaoFotoPlaceHolder.png')) {
       // Marca a imagem para não tentar substituir novamente, evitando loops infinitos
+      img.dataset.boosterOrigSrc = img.src;
       img.setAttribute('data-booster-foto-alterada', 'true');
       const idx = Math.floor(Math.random() * imagensAssets.length);
       try {

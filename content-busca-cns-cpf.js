@@ -2,6 +2,15 @@
 // FUNCIONALIDADE 1: BUSCA CNS/CPF
 // ============================================
 function verificarFormulario() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('botoesSisreg')) {
+    const container = document.getElementById('cmce-booster-buttons');
+    if (container) {
+      container.remove();
+    }
+    botoesInjetados = false;
+    return;
+  }
+
   const botaoAdicionarFoto = document.querySelector('button.btn-add-foto');
   
   if (botaoAdicionarFoto && !botoesInjetados) {
@@ -266,51 +275,58 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
 });
 
+function enviarAcaoSisreg(payload) {
+  try {
+    chrome.runtime.sendMessage(payload, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error('Erro na comunicação com background:', chrome.runtime.lastError.message);
+        return;
+      }
+      if (response && response.sucesso === false && response.erro) {
+        alert(response.erro);
+      }
+    });
+  } catch (error) {
+    console.error('Erro ao enviar mensagem:', error);
+    alert('Erro: Recarregue a página e tente novamente');
+  }
+}
+
 function buscarCNS() {
   console.log('Buscar CNS clicado');
-  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input');
-  if (cpfInput && cpfInput.value) {
-    const cpfValue = cpfInput.value.replace(/\D/g, '');
-    try {
-      chrome.runtime.sendMessage({ action: 'buscarCNS', valor: cpfValue });
-    } catch (error) {
-      console.error('Erro ao enviar mensagem:', error);
-      alert('Erro: Recarregue a página e tente novamente');
-    }
+  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
+  const cpfValue = cpfInput && cpfInput.value ? cpfInput.value.replace(/\D/g, '') : '';
+  if (cpfValue.length >= 11) {
+    enviarAcaoSisreg({ action: 'buscarCNS', valor: cpfValue });
   } else {
-    alert('CPF não encontrado no formulário');
+    alert('CPF não encontrado ou incompleto no formulário');
   }
 }
 
 function buscarCPF() {
   console.log('Buscar CPF clicado');
-  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input');
-  if (cnsInput && cnsInput.value) {
-    const cnsValue = cnsInput.value.replace(/\D/g, '');
-    try {
-      chrome.runtime.sendMessage({ action: 'buscarCPF', valor: cnsValue });
-    } catch (error) {
-      console.error('Erro ao enviar mensagem:', error);
-      alert('Erro: Recarregue a página e tente novamente');
-    }
+  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
+  const cnsValue = cnsInput && cnsInput.value ? cnsInput.value.replace(/\D/g, '') : '';
+  if (cnsValue.length >= 15) {
+    enviarAcaoSisreg({ action: 'buscarCPF', valor: cnsValue });
   } else {
-    alert('CNS não encontrado no formulário');
+    alert('CNS não encontrado ou incompleto no formulário');
   }
 }
 
 function preencherCompleto() {
   console.log('Preencher Completo clicado');
   
-  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input');
-  if (cpfInput && cpfInput.value && cpfInput.value.trim()) {
-    const cpfValue = cpfInput.value.replace(/\D/g, '');
+  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
+  const cpfValue = cpfInput && cpfInput.value ? cpfInput.value.replace(/\D/g, '') : '';
+  if (cpfValue.length >= 11) {
     buscarDadosCompletos(cpfValue);
     return;
   }
   
-  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input');
-  if (cnsInput && cnsInput.value && cnsInput.value.trim()) {
-    const cnsValue = cnsInput.value.replace(/\D/g, '');
+  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
+  const cnsValue = cnsInput && cnsInput.value ? cnsInput.value.replace(/\D/g, '') : '';
+  if (cnsValue.length >= 15) {
     buscarDadosCompletos(cnsValue);
     return;
   }
@@ -319,61 +335,57 @@ function preencherCompleto() {
 }
 
 function buscarDadosCompletos(valor) {
-  try {
-    chrome.runtime.sendMessage({ action: 'preencherCompleto', valor: valor });
-  } catch (error) {
-    console.error('Erro ao enviar mensagem:', error);
-    alert('Erro: Recarregue a página e tente novamente');
-  }
+  enviarAcaoSisreg({ action: 'preencherCompleto', valor: valor });
+}
+
+// Helper para preencher inputs de forma que o Angular / PrimeNG p-inputmask reconheça
+function preencherInputAngular(input, valor) {
+  if (!input || !valor) return;
+
+  const valorAtual = (input.value || '').trim().toUpperCase();
+  const valorNovo = String(valor).trim().toUpperCase();
+  const apenasNumAtual = valorAtual.replace(/\D/g, '');
+  const apenasNumNovo = valorNovo.replace(/\D/g, '');
+
+  if (valorAtual === valorNovo) return;
+  if (apenasNumNovo.length >= 8 && apenasNumAtual === apenasNumNovo) return;
+
+  const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  input.focus();
+  nativeInputValueSetter.call(input, valor);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
+  input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' }));
+  input.blur();
+  input.dispatchEvent(new Event('blur', { bubbles: true }));
 }
 
 function preencherDadosNoFormulario(dados) {
-  // Helper para preencher inputs de forma que o Angular reconheça
   const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-  
-  function preencherInput(input, valor) {
-    if (!input || !valor) return;
-
-    const valorAtual = (input.value || '').trim().toUpperCase();
-    const valorNovo = String(valor).trim().toUpperCase();
-    const apenasNumAtual = valorAtual.replace(/\D/g, '');
-    const apenasNumNovo = valorNovo.replace(/\D/g, '');
-
-    if (valorAtual === valorNovo) return;
-    if (apenasNumNovo.length >= 8 && apenasNumAtual === apenasNumNovo) return;
-
-    input.focus();
-    nativeInputValueSetter.call(input, valor);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
-    input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' }));
-    input.blur();
-    input.dispatchEvent(new Event('blur', { bubbles: true }));
-  }
 
   // CPF
   if (dados.cpf) {
     const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input');
-    preencherInput(cpfInput, dados.cpf);
+    preencherInputAngular(cpfInput, dados.cpf);
   }
   
   // CNS
   if (dados.cns) {
     const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input');
-    preencherInput(cnsInput, dados.cns);
+    preencherInputAngular(cnsInput, dados.cns);
   }
   
   // Nome Completo
   if (dados.nome) {
     const nomeInput = document.querySelector('input[controllabel="Nome Completo"]');
-    preencherInput(nomeInput, dados.nome);
+    preencherInputAngular(nomeInput, dados.nome);
   }
   
   // Nome da Mãe
   if (dados.nomeMae) {
     const nomeMaeInput = document.querySelector('input[controllabel="Nome da mãe"]');
-    preencherInput(nomeMaeInput, dados.nomeMae);
+    preencherInputAngular(nomeMaeInput, dados.nomeMae);
   }
   
 

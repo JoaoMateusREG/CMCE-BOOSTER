@@ -3,6 +3,8 @@
 // ============================================
 function inicializarAtalhos() {
   document.addEventListener('keydown', (e) => {
+    if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('atalhoSalvar')) return;
+
     // Ctrl+S → Salvar
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === 's') {
       const btnSalvar = document.querySelector('button[title="Salvar"]');
@@ -23,6 +25,7 @@ function iniciar() {
   verificarFormulario();
   atualizarHeaderSistema();
   substituirFotoCidadao();
+  if (typeof reposicionarBotaoLimpar === 'function') reposicionarBotaoLimpar();
   
   // Inicializa funcionalidades baseadas em eventos (rodam 1x)
   inicializarEspelhamentoCampos();

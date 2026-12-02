@@ -38,13 +38,92 @@ let descricaoCidAtual = '';    // Descrição inserida nos campos (para find/rep
 // Pré Diagnósticos
 let prediagnosticosGlobais = [];
 
-chrome.storage.local.get('prediagnosticosCustomizados', (data) => {
+// Controle de funcionalidades ativas (todas ativas por padrão)
+const FUNCIONALIDADES_PADRAO = {
+  botoesSisreg: true,
+  monitorRegras: true,
+  validacaoDuplicidade: true,
+  bloqueioCid: true,
+  bloqueioEndereco: true,
+  destaqueIncompletos: true,
+  botaoContinuar: true,
+  preDiagnosticos: true,
+  espelhamentoCampos: true,
+  autocompleteMedicos: true,
+  atalhoSalvar: true,
+  customizacaoVisual: true,
+  moverBotaoLimpar: true
+};
+
+let funcionalidadesAtivas = { ...FUNCIONALIDADES_PADRAO };
+
+function isFuncionalidadeAtiva(chave) {
+  return funcionalidadesAtivas[chave] !== false;
+}
+
+function aplicarEstadoFuncionalidades() {
+  if (typeof removerTelaDeCarregamento === 'function') removerTelaDeCarregamento();
+  if (typeof verificarFormulario === 'function') verificarFormulario();
+  if (typeof atualizarHeaderSistema === 'function') atualizarHeaderSistema();
+  if (typeof substituirFotoCidadao === 'function') substituirFotoCidadao();
+  if (typeof destacarCidadaosIncompletos === 'function') destacarCidadaosIncompletos();
+  if (typeof adicionarBotaoContinuar === 'function') adicionarBotaoContinuar();
+  if (typeof reposicionarBotaoLimpar === 'function') reposicionarBotaoLimpar();
+  if (typeof verificarPreDiagnosticos === 'function') verificarPreDiagnosticos();
+
+  if (!isFuncionalidadeAtiva('bloqueioCid')) {
+    if (typeof desbloquearCamposHipoteseInfo === 'function') desbloquearCamposHipoteseInfo();
+  } else if (typeof inicializarBloqueioCid === 'function') {
+    inicializarBloqueioCid();
+    if (typeof verificarCidPrincipalPreenchido === 'function') verificarCidPrincipalPreenchido();
+  }
+
+  if (!isFuncionalidadeAtiva('bloqueioEndereco')) {
+    if (typeof desbloquearCamposGlobais === 'function') desbloquearCamposGlobais();
+  } else if (typeof verificarBloqueios === 'function') {
+    verificarBloqueios(false);
+  }
+
+  if (!isFuncionalidadeAtiva('validacaoDuplicidade')) {
+    isDuplicidade = false;
+  }
+
+  if (!isFuncionalidadeAtiva('autocompleteMedicos') && window.medicoAutocomplete) {
+    window.medicoAutocomplete.hideSuggestions();
+  }
+
+  if (typeof verificarTodos === 'function') {
+    verificarTodos();
+  }
+}
+
+chrome.storage.local.get(['prediagnosticosCustomizados', 'funcionalidadesAtivas', 'removerAtivo'], (data) => {
   prediagnosticosGlobais = data.prediagnosticosCustomizados || [];
+  if (data.funcionalidadesAtivas) {
+    funcionalidadesAtivas = { ...FUNCIONALIDADES_PADRAO, ...data.funcionalidadesAtivas };
+  }
+  if (data.removerAtivo !== undefined) {
+    removerAtivo = data.removerAtivo;
+  }
+  aplicarEstadoFuncionalidades();
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.prediagnosticosCustomizados) {
+  if (area !== 'local') return;
+
+  if (changes.prediagnosticosCustomizados) {
     prediagnosticosGlobais = changes.prediagnosticosCustomizados.newValue || [];
+  }
+  if (changes.removerAtivo) {
+    removerAtivo = changes.removerAtivo.newValue !== false;
+    if (typeof removerTelaDeCarregamento === 'function') removerTelaDeCarregamento();
+  }
+  if (changes.funcionalidadesAtivas) {
+    funcionalidadesAtivas = {
+      ...FUNCIONALIDADES_PADRAO,
+      ...(changes.funcionalidadesAtivas.newValue || {})
+    };
+    aplicarEstadoFuncionalidades();
   }
 });
 

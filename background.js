@@ -40,11 +40,343 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 // ============================================
+// GERENCIAMENTO DE ABA E LOGIN DO SISREG
+// ============================================
+const SISREG_URL = 'https://sisregiii.saude.gov.br/';
+const SISREG_URL_PATTERN = '*://sisregiii.saude.gov.br/*';
+const abasTentativaAutoLogin = new Set();
+let sisregOperacaoEmAndamento = null;
+
+async function marcarTentativaLoginAba(tabId) {
+  abasTentativaAutoLogin.add(tabId);
+  if (chrome.storage && chrome.storage.session) {
+    try {
+      const data = await chrome.storage.session.get('sisregTentativasLogin');
+      const mapa = data.sisregTentativasLogin || {};
+      mapa[String(tabId)] = Date.now();
+      await chrome.storage.session.set({ sisregTentativasLogin: mapa });
+    } catch (e) {}
+  }
+}
+
+async function limparTentativaLoginAba(tabId) {
+  abasTentativaAutoLogin.delete(tabId);
+  if (chrome.storage && chrome.storage.session) {
+    try {
+      const data = await chrome.storage.session.get('sisregTentativasLogin');
+      const mapa = data.sisregTentativasLogin || {};
+      if (mapa[String(tabId)]) {
+        delete mapa[String(tabId)];
+        await chrome.storage.session.set({ sisregTentativasLogin: mapa });
+      }
+    } catch (e) {}
+  }
+}
+
+async function abaJaTentouLogin(tabId) {
+  if (abasTentativaAutoLogin.has(tabId)) return true;
+  if (chrome.storage && chrome.storage.session) {
+    try {
+      const data = await chrome.storage.session.get('sisregTentativasLogin');
+      const mapa = data.sisregTentativasLogin || {};
+      if (mapa[String(tabId)]) {
+        abasTentativaAutoLogin.add(tabId);
+        return true;
+      }
+    } catch (e) {}
+  }
+  return false;
+}
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local') return;
+  if (changes.sisregCredenciais) {
+    abasTentativaAutoLogin.clear();
+    if (chrome.storage && chrome.storage.session) {
+      chrome.storage.session.remove('sisregTentativasLogin').catch(() => {});
+    }
+  }
+  if (changes.removerAtivo) {
+    const ativo = changes.removerAtivo.newValue !== false;
+    const novoTitulo = ativo ? "Desativar Remoção Automática" : "Ativar Remoção Automática";
+    chrome.contextMenus.update("toggleRemover", { title: novoTitulo }, () => void chrome.runtime.lastError);
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  limparTentativaLoginAba(tabId);
+});
+
+async function focarAba(tab) {
+  if (!tab) return;
+  try {
+    await chrome.tabs.update(tab.id, { active: true });
+    if (tab.windowId !== undefined) {
+      await chrome.windows.update(tab.windowId, { focused: true });
+    }
+  } catch (e) {
+    console.warn('Não foi possível focar a aba do SISREG:', e);
+  }
+}
+
+function aguardarAbaCarregar(tabId, timeoutMs = 30000) {
+  return new Promise((resolve) => {
+    let finalizado = false;
+    let timer = null;
+
+    function concluir(ok) {
+      if (finalizado) return;
+      finalizado = true;
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+      if (timer) clearTimeout(timer);
+      resolve(ok);
+    }
+
+    function onUpdated(updatedTabId, changeInfo) {
+      if (updatedTabId === tabId && changeInfo.status === 'complete') {
+        concluir(true);
+      }
+    }
+
+    function onRemoved(removedTabId) {
+      if (removedTabId === tabId) {
+        concluir(false);
+      }
+    }
+
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
+    timer = setTimeout(() => concluir(false), timeoutMs);
+
+    chrome.tabs.get(tabId, (tab) => {
+      if (chrome.runtime.lastError || !tab) {
+        concluir(false);
+        return;
+      }
+      if (tab.status === 'complete' && tab.url && tab.url.startsWith('http')) {
+        concluir(true);
+      }
+    });
+  });
+}
+
+async function inspecionarEstadoSisreg(tabId) {
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const formLogin = document.querySelector('form[name="formLogin"]');
+        const usuarioInput = document.getElementById('usuario') || document.querySelector('form[name="formLogin"] input[name="usuario"]');
+        const senhaInput = document.getElementById('senha') || document.querySelector('form[name="formLogin"] input[name="senha"]');
+        const btnEntrar = document.querySelector('form[name="formLogin"] input[name="entrar"], form[name="formLogin"] input.form-button, form[name="formLogin"] input[type="submit"], form[name="formLogin"] button[type="submit"]');
+        const logoutInput = document.querySelector('form[name="formLogin"] input[name="logout"]');
+        const fMain = document.getElementById('f_main') || document.querySelector('iframe[name="f_principal"]');
+        const linkConsultaCns = document.querySelector('a[href="/cgi-bin/cadweb50?standalone=1"]') || document.querySelector('a[href="/cgi-bin/cadweb50?url=/cgi-bin/marcar"]');
+        const menuRapido = document.getElementById('menuRapido');
+        const detalheUsuario = document.getElementById('detalheUsuario');
+        return {
+          isLoginPage: Boolean(formLogin && usuarioInput && senhaInput && btnEntrar),
+          isLogoutPage: Boolean(logoutInput && logoutInput.value),
+          isLoggedIn: Boolean(fMain || linkConsultaCns || (!formLogin && (menuRapido || detalheUsuario))),
+          hasFMain: Boolean(fMain),
+          hasLinkMarcar: Boolean(linkConsultaCns),
+          loginEnviadoNestaPagina: Boolean(document.documentElement && document.documentElement.dataset.cmceLoginEnviado === '1')
+        };
+      }
+    });
+    return (results && results[0] && results[0].result) || null;
+  } catch (e) {
+    console.warn('Erro ao inspecionar página do SISREG:', e);
+    return null;
+  }
+}
+
+async function submeterLoginSisreg(tabId, usuario, senha) {
+  await marcarTentativaLoginAba(tabId);
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (user, pass) => {
+      const usuarioInput = document.getElementById('usuario') || document.querySelector('form[name="formLogin"] input[name="usuario"]');
+      const senhaInput = document.getElementById('senha') || document.querySelector('form[name="formLogin"] input[name="senha"]');
+      const btnEntrar = document.querySelector('form[name="formLogin"] input[name="entrar"], form[name="formLogin"] input.form-button, form[name="formLogin"] input[type="submit"], form[name="formLogin"] button[type="submit"]');
+      if (!usuarioInput || !senhaInput || !btnEntrar) return false;
+
+      document.documentElement.dataset.cmceLoginEnviado = '1';
+
+      usuarioInput.focus();
+      usuarioInput.value = user;
+      usuarioInput.dispatchEvent(new Event('input', { bubbles: true }));
+      usuarioInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+      senhaInput.focus();
+      senhaInput.value = pass;
+      senhaInput.dispatchEvent(new Event('input', { bubbles: true }));
+      senhaInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+      btnEntrar.click();
+      return true;
+    },
+    args: [usuario, senha]
+  });
+  return Boolean(results && results[0] && results[0].result);
+}
+
+async function aguardarPosLoginSisreg(tabId, timeoutMs = 30000) {
+  const inicio = Date.now();
+  while (Date.now() - inicio < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 400));
+
+    let tab;
+    try {
+      tab = await chrome.tabs.get(tabId);
+    } catch (e) {
+      return { ok: false, erro: 'Aba do SISREG foi fechada durante o login.' };
+    }
+
+    if (!tab || tab.status !== 'complete') {
+      continue;
+    }
+
+    const estado = await inspecionarEstadoSisreg(tabId);
+    if (!estado) {
+      continue;
+    }
+
+    // Ainda está na mesma página de antes do submit terminar de navegar
+    if (estado.loginEnviadoNestaPagina) {
+      continue;
+    }
+
+    if (estado.isLoginPage) {
+      return { ok: false, motivo: 'LOGIN_FALHOU', erro: 'Falha no login do SISREG. Verifique operador e senha na aba do SISREG.' };
+    }
+
+    if (estado.hasFMain || estado.hasLinkMarcar || estado.isLoggedIn) {
+      await limparTentativaLoginAba(tabId);
+      return { ok: true, tabId };
+    }
+  }
+
+  return { ok: false, motivo: 'TIMEOUT', erro: 'Tempo esgotado aguardando resposta de login do SISREG.' };
+}
+
+function garantirSisregLogado({ abrirEmPrimeiroPlano = false } = {}) {
+  if (sisregOperacaoEmAndamento) {
+    return sisregOperacaoEmAndamento;
+  }
+
+  sisregOperacaoEmAndamento = (async () => {
+    try {
+      const storageData = await chrome.storage.local.get('sisregCredenciais');
+      const credenciais = storageData.sisregCredenciais || null;
+      const temCredenciais = Boolean(credenciais && credenciais.usuario && credenciais.senha);
+
+      let tabs = await chrome.tabs.query({ url: SISREG_URL_PATTERN });
+      let tab = tabs.length > 0 ? tabs[0] : null;
+
+      if (!tab) {
+        tab = await chrome.tabs.create({
+          url: SISREG_URL,
+          active: abrirEmPrimeiroPlano || !temCredenciais
+        });
+        const carregou = await aguardarAbaCarregar(tab.id, 30000);
+        if (!carregou) {
+          return { ok: false, erro: 'Não foi possível carregar a página do SISREG.' };
+        }
+        tab = await chrome.tabs.get(tab.id);
+      } else {
+        if (abrirEmPrimeiroPlano) {
+          await focarAba(tab);
+        }
+        if (tab.status !== 'complete') {
+          await aguardarAbaCarregar(tab.id, 30000);
+          tab = await chrome.tabs.get(tab.id);
+        }
+      }
+
+      const estado = await inspecionarEstadoSisreg(tab.id);
+      if (!estado) {
+        return { ok: false, erro: 'Não foi possível acessar a página do SISREG.' };
+      }
+
+      if (estado.isLoginPage) {
+        if (!temCredenciais) {
+          await focarAba(tab);
+          return { ok: false, erro: 'Credenciais do SISREG não configuradas. Salve seu operador e senha na extensão.' };
+        }
+
+        const submetido = await submeterLoginSisreg(tab.id, credenciais.usuario, credenciais.senha);
+        if (!submetido) {
+          await focarAba(tab);
+          return { ok: false, erro: 'Campos de login do SISREG não encontrados.' };
+        }
+
+        const resultadoLogin = await aguardarPosLoginSisreg(tab.id, 30000);
+        if (!resultadoLogin.ok) {
+          await focarAba(tab);
+        }
+        return resultadoLogin;
+      }
+
+      await limparTentativaLoginAba(tab.id);
+      return { ok: true, tabId: tab.id };
+    } catch (e) {
+      return { ok: false, erro: e.message || 'Erro inesperado ao abrir/logar no SISREG.' };
+    } finally {
+      sisregOperacaoEmAndamento = null;
+    }
+  })();
+
+  return sisregOperacaoEmAndamento;
+}
+
+// Login automático quando o usuário abre ou navega manualmente para a página de login do SISREG
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.status !== 'complete') return;
+  if (!tab || !tab.url || !tab.url.startsWith(SISREG_URL)) return;
+  if (sisregOperacaoEmAndamento) return;
+
+  try {
+    const data = await chrome.storage.local.get(['sisregCredenciais', 'sisregAutoLogin']);
+    if (data.sisregAutoLogin === false) return;
+
+    const credenciais = data.sisregCredenciais;
+    if (!credenciais || !credenciais.usuario || !credenciais.senha) return;
+
+    const estado = await inspecionarEstadoSisreg(tabId);
+    if (!estado) return;
+
+    if (!estado.isLoginPage) {
+      await limparTentativaLoginAba(tabId);
+      return;
+    }
+
+    if (estado.isLogoutPage || estado.loginEnviadoNestaPagina) return;
+    if (await abaJaTentouLogin(tabId)) return;
+
+    await submeterLoginSisreg(tabId, credenciais.usuario, credenciais.senha);
+  } catch (e) {
+    console.warn('Erro no login automático do SISREG:', e);
+  }
+});
+
+// ============================================
 // FUNCIONALIDADES DE BUSCA CNS/CPF
 // ============================================
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request && request.target === 'offscreen') {
+    return false;
+  }
+
   (async () => {
     try {
+      if (request.action === 'abrirSisreg') {
+        const sisreg = await garantirSisregLogado({ abrirEmPrimeiroPlano: true });
+        sendResponse({ sucesso: sisreg.ok, erro: sisreg.erro || null });
+        return;
+      }
+
       let tabId = sender.tab ? sender.tab.id : null;
       if (!tabId) {
         const tabs = await chrome.tabs.query({ url: "*://regulador.saude.pe.gov.br/*" });
@@ -60,14 +392,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       }
       
       if (request.action === 'buscarCNS') {
-        const resultado = await buscarNoSisregAsync(request.valor, 'cns', tabId);
-        sendResponse({ sucesso: true, resultado });
+        const busca = await buscarNoSisregAsync(request.valor, 'cns', tabId);
+        sendResponse({ sucesso: busca.sucesso, resultado: busca.resultado, erro: busca.erro || null });
       } else if (request.action === 'buscarCPF') {
-        const resultado = await buscarNoSisregAsync(request.valor, 'cpf', tabId);
-        sendResponse({ sucesso: true, resultado });
+        const busca = await buscarNoSisregAsync(request.valor, 'cpf', tabId);
+        sendResponse({ sucesso: busca.sucesso, resultado: busca.resultado, erro: busca.erro || null });
       } else if (request.action === 'preencherCompleto') {
-        buscarDadosCompletos(request.valor, tabId);
-        sendResponse({ sucesso: true });
+        const busca = await buscarDadosCompletos(request.valor, tabId);
+        sendResponse({ sucesso: busca.sucesso, erro: busca.erro || null });
       } else {
         sendResponse({ sucesso: false });
       }
@@ -79,25 +411,24 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true; // Mantém o canal de mensagem aberto
 });
 
-function buscarNoSisregAsync(valor, tipo, tabCmceId) {
+async function buscarNoSisregAsync(valor, tipo, tabCmceId) {
+  const sisreg = await garantirSisregLogado({ abrirEmPrimeiroPlano: false });
+  if (!sisreg.ok) {
+    console.error('SISREG indisponível:', sisreg.erro);
+    return { sucesso: false, resultado: null, erro: sisreg.erro };
+  }
+
+  const tabSisregId = sisreg.tabId;
+
   return new Promise((resolveResult) => {
-    chrome.tabs.query({ url: "*://sisregiii.saude.gov.br/*" }, (tabs) => {
-      if (tabs.length === 0) {
-        console.error('Aba do SISREG não encontrada');
-        resolveResult(null);
-        return;
-      }
-      
-      const tabSisregId = tabs[0].id;
-      
-      chrome.scripting.executeScript({
-        target: { tabId: tabSisregId },
-        func: (valor, tipoBusca) => {
+    chrome.scripting.executeScript({
+      target: { tabId: tabSisregId },
+      func: (valor, tipoBusca) => {
         return new Promise((resolve) => {
-          const iframe = document.getElementById('f_main');
-          const link = document.querySelector('a[href="/cgi-bin/cadweb50?url=/cgi-bin/marcar"]');
+          const iframe = document.getElementById('f_main') || document.querySelector('iframe[name="f_principal"]');
+          const link = document.querySelector('a[href="/cgi-bin/cadweb50?standalone=1"]') || document.querySelector('a[href="/cgi-bin/cadweb50?url=/cgi-bin/marcar"]');
           
-          if (link) {
+          if (link && iframe) {
             link.click();
             iframe.onload = function() {
               executarBusca();
@@ -131,8 +462,8 @@ function buscarNoSisregAsync(valor, tipo, tabCmceId) {
                       null
                     ).singleNodeValue;
                     if (resultado) {
-                      texto = resultado.textContent;
-                    }ADOLESCENCIA
+                      texto = resultado.textContent.trim().replace(/\D/g, '');
+                    }
                   } else if (tipoBusca === 'cpf') {
                     const bodyText = iframe.contentDocument.body.innerText || "";
                     const matchRegex = bodyText.match(/CPF[\s:\-]*(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/i);
@@ -188,29 +519,29 @@ function buscarNoSisregAsync(valor, tipo, tabCmceId) {
           chrome.tabs.sendMessage(tabCmceId, { action: 'inserirCPF', valor: textoEncontrado }).catch(() => {});
         }
       }
-      resolveResult(textoEncontrado);
-    });
+      resolveResult({ sucesso: true, resultado: textoEncontrado });
     });
   });
 }
 
-function buscarDadosCompletos(valor, tabCmceId) {
-  chrome.tabs.query({ url: "*://sisregiii.saude.gov.br/*" }, (tabs) => {
-    if (tabs.length === 0) {
-      console.error('Aba do SISREG não encontrada');
-      return;
-    }
-    
-    const tabSisregId = tabs[0].id;
-    
+async function buscarDadosCompletos(valor, tabCmceId) {
+  const sisreg = await garantirSisregLogado({ abrirEmPrimeiroPlano: false });
+  if (!sisreg.ok) {
+    console.error('SISREG indisponível:', sisreg.erro);
+    return { sucesso: false, erro: sisreg.erro };
+  }
+
+  const tabSisregId = sisreg.tabId;
+
+  return new Promise((resolveResult) => {
     chrome.scripting.executeScript({
       target: { tabId: tabSisregId },
       func: (valor) => {
         return new Promise((resolve) => {
-          const iframe = document.getElementById('f_main');
-          const link = document.querySelector('a[href="/cgi-bin/cadweb50?url=/cgi-bin/marcar"]');
+          const iframe = document.getElementById('f_main') || document.querySelector('iframe[name="f_principal"]');
+          const link = document.querySelector('a[href="/cgi-bin/cadweb50?standalone=1"]') || document.querySelector('a[href="/cgi-bin/cadweb50?url=/cgi-bin/marcar"]');
           
-          if (link) {
+          if (link && iframe) {
             link.click();
             iframe.onload = function() {
               executarBusca();
@@ -360,6 +691,7 @@ function buscarDadosCompletos(valor, tabCmceId) {
       if (dadosCompletos) {
         chrome.tabs.sendMessage(tabCmceId, { action: 'preencherDados', dados: dadosCompletos });
       }
+      resolveResult({ sucesso: true });
     });
   });
 }

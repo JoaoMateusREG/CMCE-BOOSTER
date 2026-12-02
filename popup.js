@@ -26,14 +26,123 @@ document.addEventListener('DOMContentLoaded', function() {
   const okMessage = document.getElementById('ok-message');
   const mostrarAtalhosBtn = document.getElementById('mostrarAtalhos');
 
+  const sisregUsuarioInput = document.getElementById('sisreg-usuario');
+  const sisregSenhaInput = document.getElementById('sisreg-senha');
+  const btnToggleSisregSenha = document.getElementById('btn-toggle-sisreg-senha');
+  const toggleAutoLoginSisreg = document.getElementById('toggleAutoLoginSisreg');
+  const btnSalvarSisreg = document.getElementById('btn-salvar-sisreg');
+  const btnAbrirSisreg = document.getElementById('btn-abrir-sisreg');
+  const btnLimparSisreg = document.getElementById('btn-limpar-sisreg');
+  const sisregCredBadge = document.getElementById('sisreg-cred-badge');
+  const sisregCredMessage = document.getElementById('sisreg-cred-message');
+
   let mensagemTimeout;
-  function mostrarMensagemOk(mensagem = 'OK!', tempo = 3000) {
+  function mostrarMensagemOk(mensagem = 'OK!', tempo = 3000, isError = false) {
     okMessage.textContent = mensagem;
+    okMessage.classList.toggle('error', isError);
     okMessage.style.display = 'block';
     if (mensagemTimeout) clearTimeout(mensagemTimeout);
     mensagemTimeout = setTimeout(() => {
       okMessage.style.display = 'none';
     }, tempo);
+  }
+
+  let credMensagemTimeout;
+  function mostrarMensagemCredSisreg(mensagem, tempo = 3000, isError = false) {
+    if (!sisregCredMessage) return;
+    sisregCredMessage.textContent = mensagem;
+    sisregCredMessage.classList.toggle('error', isError);
+    sisregCredMessage.style.display = 'block';
+    if (credMensagemTimeout) clearTimeout(credMensagemTimeout);
+    credMensagemTimeout = setTimeout(() => {
+      sisregCredMessage.style.display = 'none';
+    }, tempo);
+  }
+
+  function atualizarBadgeCredenciais(credenciais) {
+    if (!sisregCredBadge) return;
+    const configurado = Boolean(credenciais && credenciais.usuario && credenciais.senha);
+    sisregCredBadge.textContent = configurado ? 'Credenciais salvas' : 'Não configurado';
+    sisregCredBadge.classList.toggle('saved', configurado);
+  }
+
+  // Carrega credenciais e opção de auto-login do SISREG
+  chrome.storage.local.get(['sisregCredenciais', 'sisregAutoLogin'], function(data) {
+    const credenciais = data.sisregCredenciais || null;
+    if (credenciais) {
+      if (sisregUsuarioInput) sisregUsuarioInput.value = credenciais.usuario || '';
+      if (sisregSenhaInput) sisregSenhaInput.value = credenciais.senha || '';
+    }
+    if (toggleAutoLoginSisreg) {
+      toggleAutoLoginSisreg.checked = data.sisregAutoLogin !== false;
+    }
+    atualizarBadgeCredenciais(credenciais);
+  });
+
+  if (btnToggleSisregSenha && sisregSenhaInput) {
+    btnToggleSisregSenha.addEventListener('click', function() {
+      const mostrando = sisregSenhaInput.type === 'text';
+      sisregSenhaInput.type = mostrando ? 'password' : 'text';
+      btnToggleSisregSenha.textContent = mostrando ? '👁️' : '🙈';
+    });
+  }
+
+  if (btnSalvarSisreg) {
+    btnSalvarSisreg.addEventListener('click', function() {
+      const usuario = sisregUsuarioInput.value.trim();
+      const senha = sisregSenhaInput.value;
+
+      if (!usuario || !senha) {
+        mostrarMensagemCredSisreg('Preencha o operador e a senha do SISREG.', 3500, true);
+        return;
+      }
+
+      const sisregCredenciais = { usuario, senha };
+      chrome.storage.local.set({ sisregCredenciais }, function() {
+        atualizarBadgeCredenciais(sisregCredenciais);
+        mostrarMensagemCredSisreg('Credenciais do SISREG salvas!');
+      });
+    });
+  }
+
+  if (btnLimparSisreg) {
+    btnLimparSisreg.addEventListener('click', function() {
+      if (!confirm('Deseja remover as credenciais salvas do SISREG?')) return;
+      chrome.storage.local.remove('sisregCredenciais', function() {
+        sisregUsuarioInput.value = '';
+        sisregSenhaInput.value = '';
+        atualizarBadgeCredenciais(null);
+        mostrarMensagemCredSisreg('Credenciais removidas.');
+      });
+    });
+  }
+
+  if (toggleAutoLoginSisreg) {
+    toggleAutoLoginSisreg.addEventListener('change', function() {
+      chrome.storage.local.set({ sisregAutoLogin: toggleAutoLoginSisreg.checked }, function() {
+        mostrarMensagemCredSisreg('Preferência de login automático salva!');
+      });
+    });
+  }
+
+  if (btnAbrirSisreg) {
+    btnAbrirSisreg.addEventListener('click', function() {
+      btnAbrirSisreg.disabled = true;
+      btnAbrirSisreg.textContent = 'Abrindo...';
+      chrome.runtime.sendMessage({ action: 'abrirSisreg' }, function(response) {
+        btnAbrirSisreg.disabled = false;
+        btnAbrirSisreg.textContent = '🌐 Abrir SISREG';
+        if (chrome.runtime.lastError) {
+          mostrarMensagemCredSisreg('Erro ao comunicar com a extensão.', 4000, true);
+          return;
+        }
+        if (response && response.sucesso) {
+          mostrarMensagemCredSisreg('SISREG aberto e pronto!');
+        } else {
+          mostrarMensagemCredSisreg((response && response.erro) || 'Não foi possível concluir o login no SISREG.', 4500, true);
+        }
+      });
+    });
   }
 
   // Formatar CPF/CNS enquanto digita
@@ -71,7 +180,15 @@ document.addEventListener('DOMContentLoaded', function() {
         cpfCnsInput.disabled = false;
         buscarSisregBtn.disabled = false;
         buscarSisregBtn.textContent = '🔍 Buscar no SISREG';
-        mostrarMensagemOk('Busca iniciada!');
+        if (chrome.runtime.lastError) {
+          mostrarMensagemOk('Erro ao comunicar com a extensão.', 4000, true);
+          return;
+        }
+        if (response && response.sucesso === false && response.erro) {
+          mostrarMensagemOk(response.erro, 4500, true);
+        } else {
+          mostrarMensagemOk('Busca concluída!');
+        }
       });
     } catch (error) {
       console.log('Erro ao enviar mensagem:', error);
@@ -81,23 +198,195 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  // Configurações de Remoção de Carregamento
-  chrome.storage.local.get('removerAtivo', function(data) {
+  // Configurações de Remoção de Carregamento e Funcionalidades
+  const featuresListEl = document.getElementById('features-list');
+  const featuresMessageEl = document.getElementById('features-message');
+  const btnAtivarTodas = document.getElementById('btn-ativar-todas');
+  const btnDesativarTodas = document.getElementById('btn-desativar-todas');
+
+  const FUNCIONALIDADES_LISTA = [
+    {
+      chave: 'botoesSisreg',
+      titulo: 'Botões flutuantes SISREG',
+      descricao: 'Exibe Buscar CNS, Buscar CPF e Preencher Completo no formulário'
+    },
+    {
+      chave: 'monitorRegras',
+      titulo: 'Alertas de Procedimentos, CIDs e Idade',
+      descricao: 'Mostra avisos de regras configuradas e pacientes menores de 14 anos'
+    },
+    {
+      chave: 'validacaoDuplicidade',
+      titulo: 'Validação de duplicidade',
+      descricao: 'Pesquisa histórico automático e alerta solicitações duplicadas'
+    },
+    {
+      chave: 'bloqueioCid',
+      titulo: 'Bloqueio por CID principal',
+      descricao: 'Bloqueia Hipótese/Informação até preencher o CID e insere a descrição'
+    },
+    {
+      chave: 'bloqueioEndereco',
+      titulo: 'Bloqueio por cidade/endereço',
+      descricao: 'Bloqueia solicitações fora de Limoeiro ou Vila Uruçuba'
+    },
+    {
+      chave: 'destaqueIncompletos',
+      titulo: 'Destaque de cadastros incompletos',
+      descricao: 'Exibe selo INCOMPLETO e bloqueia duplo clique na pesquisa'
+    },
+    {
+      chave: 'botaoContinuar',
+      titulo: 'Botão "Continuar Cadastrando"',
+      descricao: 'Permite iniciar nova solicitação direto após salvar'
+    },
+    {
+      chave: 'preDiagnosticos',
+      titulo: 'Pré-diagnósticos (botão HD)',
+      descricao: 'Exibe sugestões rápidas na Hipótese Diagnóstica'
+    },
+    {
+      chave: 'espelhamentoCampos',
+      titulo: 'Espelhar Hipótese → Informação',
+      descricao: 'Copia Hipótese Diagnóstica para Informação Complementar'
+    },
+    {
+      chave: 'autocompleteMedicos',
+      titulo: 'Autocomplete de médicos',
+      descricao: 'Sugere médicos cadastrados ao digitar em campos de texto'
+    },
+    {
+      chave: 'atalhoSalvar',
+      titulo: 'Atalho Ctrl+S para salvar',
+      descricao: 'Aciona o botão Salvar ao pressionar Ctrl+S'
+    },
+    {
+      chave: 'customizacaoVisual',
+      titulo: 'Customização visual (Cabeçalho e Fotos)',
+      descricao: 'Personaliza título do sistema e substitui foto padrão do cidadão'
+    },
+    {
+      chave: 'moverBotaoLimpar',
+      titulo: 'Reposicionar botão Limpar',
+      descricao: 'Move o botão Limpar para a penúltima posição na barra de ações'
+    }
+  ];
+
+  let featuresMsgTimeout;
+  function mostrarMensagemFeatures(mensagem = 'Configuração salva!', tempo = 2500) {
+    if (!featuresMessageEl) return;
+    featuresMessageEl.textContent = mensagem;
+    featuresMessageEl.style.display = 'block';
+    if (featuresMsgTimeout) clearTimeout(featuresMsgTimeout);
+    featuresMsgTimeout = setTimeout(() => {
+      featuresMessageEl.style.display = 'none';
+    }, tempo);
+  }
+
+  function atualizarRemoverNoMenuEAbas(novoEstado) {
+    chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+      if (tabs[0] && tabs[0].url && tabs[0].url.includes('regulador.saude.pe.gov.br')) {
+        chrome.tabs.sendMessage(tabs[0].id, { ativo: novoEstado }).catch(() => {});
+      }
+    });
+  }
+
+  let estadoFuncionalidades = {};
+  FUNCIONALIDADES_LISTA.forEach(f => {
+    estadoFuncionalidades[f.chave] = true;
+  });
+
+  function renderizarSwitchesFuncionalidades() {
+    if (!featuresListEl) return;
+    // Remove apenas os itens dinâmicos mantendo #toggleRemover no topo
+    featuresListEl.querySelectorAll('.feature-item-dinamico').forEach(el => el.remove());
+
+    FUNCIONALIDADES_LISTA.forEach(func => {
+      const item = document.createElement('div');
+      item.className = 'feature-item feature-item-dinamico';
+
+      const info = document.createElement('div');
+      info.className = 'feature-info';
+
+      const title = document.createElement('div');
+      title.className = 'feature-title';
+      title.textContent = func.titulo;
+
+      const desc = document.createElement('div');
+      desc.className = 'feature-desc';
+      desc.textContent = func.descricao;
+
+      info.appendChild(title);
+      info.appendChild(desc);
+
+      const label = document.createElement('label');
+      label.className = 'switch';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.featureKey = func.chave;
+      checkbox.checked = estadoFuncionalidades[func.chave] !== false;
+
+      const slider = document.createElement('span');
+      slider.className = 'slider';
+
+      checkbox.addEventListener('change', () => {
+        estadoFuncionalidades[func.chave] = checkbox.checked;
+        chrome.storage.local.set({ funcionalidadesAtivas: estadoFuncionalidades }, () => {
+          mostrarMensagemFeatures(`${func.titulo}: ${checkbox.checked ? 'ativada' : 'desativada'}.`);
+        });
+      });
+
+      label.appendChild(checkbox);
+      label.appendChild(slider);
+
+      item.appendChild(info);
+      item.appendChild(label);
+      featuresListEl.appendChild(item);
+    });
+  }
+
+  chrome.storage.local.get(['removerAtivo', 'funcionalidadesAtivas'], function(data) {
     toggleRemoverCheckbox.checked = data.removerAtivo !== false;
+    if (data.funcionalidadesAtivas) {
+      estadoFuncionalidades = { ...estadoFuncionalidades, ...data.funcionalidadesAtivas };
+    }
+    renderizarSwitchesFuncionalidades();
   });
 
   toggleRemoverCheckbox.addEventListener('change', function() {
     const novoEstado = toggleRemoverCheckbox.checked;
-    chrome.storage.local.set({ 'removerAtivo': novoEstado }, function() {
-      // Envia para a tab ativa do CMCE
-      chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
-        if (tabs[0] && tabs[0].url.includes('regulador.saude.pe.gov.br')) {
-          chrome.tabs.sendMessage(tabs[0].id, { ativo: novoEstado });
-        }
-      });
-      mostrarMensagemOk('Configuração salva!');
+    chrome.storage.local.set({ removerAtivo: novoEstado }, function() {
+      atualizarRemoverNoMenuEAbas(novoEstado);
+      mostrarMensagemFeatures(`Remover telas de carregamento: ${novoEstado ? 'ativada' : 'desativada'}.`);
     });
   });
+
+  function definirTodasFuncionalidades(ativo) {
+    toggleRemoverCheckbox.checked = ativo;
+    FUNCIONALIDADES_LISTA.forEach(f => {
+      estadoFuncionalidades[f.chave] = ativo;
+    });
+    if (featuresListEl) {
+      featuresListEl.querySelectorAll('input[data-feature-key]').forEach(cb => {
+        cb.checked = ativo;
+      });
+    }
+    chrome.storage.local.set({
+      removerAtivo: ativo,
+      funcionalidadesAtivas: estadoFuncionalidades
+    }, function() {
+      atualizarRemoverNoMenuEAbas(ativo);
+      mostrarMensagemFeatures(ativo ? 'Todas as funcionalidades ativadas!' : 'Todas as funcionalidades desativadas!');
+    });
+  }
+
+  if (btnAtivarTodas) {
+    btnAtivarTodas.addEventListener('click', () => definirTodasFuncionalidades(true));
+  }
+  if (btnDesativarTodas) {
+    btnDesativarTodas.addEventListener('click', () => definirTodasFuncionalidades(false));
+  }
 
   // Mostrar atalhos
   mostrarAtalhosBtn.addEventListener('click', function() {
@@ -278,6 +567,33 @@ ATALHOS DISPONÍVEIS:
   searchMedicos.addEventListener('input', renderMedicos);
 
 
+  // Helpers compartilhados para limites de idade em itens personalizados
+  function lerLimitesIdade(minInput, maxInput) {
+    const minStr = minInput ? minInput.value.trim() : '';
+    const maxStr = maxInput ? maxInput.value.trim() : '';
+    const temMin = minStr !== '';
+    const temMax = maxStr !== '';
+    const idadeMin = temMin ? parseInt(minStr, 10) : undefined;
+    const idadeMax = temMax ? parseInt(maxStr, 10) : undefined;
+
+    if ((temMin && (isNaN(idadeMin) || idadeMin < 0)) || (temMax && (isNaN(idadeMax) || idadeMax < 0))) {
+      return { erro: 'Informe idades válidas (números inteiros maiores ou iguais a 0).' };
+    }
+    if (temMin && temMax && idadeMin > idadeMax) {
+      return { erro: 'A idade mínima não pode ser maior que a idade máxima.' };
+    }
+    return { idadeMin, idadeMax };
+  }
+
+  function formatarBadgeIdade(item) {
+    const temMin = item.idadeMin !== undefined && item.idadeMin !== null && item.idadeMin !== '';
+    const temMax = item.idadeMax !== undefined && item.idadeMax !== null && item.idadeMax !== '';
+    if (temMin && temMax) return `${item.idadeMin} a ${item.idadeMax} anos`;
+    if (temMin) return `Mín. ${item.idadeMin} anos`;
+    if (temMax) return `Máx. ${item.idadeMax} anos`;
+    return 'Sem restrição';
+  }
+
   // ============================================
   // TAB 3: PROCEDIMENTOS
   // ============================================
@@ -331,27 +647,28 @@ ATALHOS DISPONÍVEIS:
       const procedimentos = data.procedimentosCustomizados || [];
       listProcedimentos.innerHTML = '';
 
-      const filtered = procedimentos.filter(p => 
-        p.valorEsperado.toLowerCase().includes(query) || 
-        p.mensagem.toLowerCase().includes(query)
-      );
+      const filtered = procedimentos
+        .map((proc, origIndex) => ({ proc, origIndex }))
+        .filter(({ proc }) =>
+          proc.valorEsperado.toLowerCase().includes(query) ||
+          (proc.mensagem || '').toLowerCase().includes(query)
+        );
 
       if (filtered.length === 0) {
         listProcedimentos.innerHTML = `<div style="text-align:center; padding:20px; font-size:12px; color:#94a3b8;">Nenhum procedimento encontrado.</div>`;
         return;
       }
 
-      filtered.forEach((proc) => {
-        const origIndex = procedimentos.findIndex(p => p.valorEsperado === proc.valorEsperado && p.mensagem === proc.mensagem);
-        const hasAge = (proc.idadeMin !== undefined && proc.idadeMax !== undefined);
-        const ageLabel = hasAge ? `${proc.idadeMin} a ${proc.idadeMax} anos` : 'Sem restrição';
+      filtered.forEach(({ proc, origIndex }) => {
+        const ageLabel = formatarBadgeIdade(proc);
+        const msgResumo = (proc.mensagem || '').replace(/\n/g, ' ') || 'Apenas limite de idade';
 
         const card = document.createElement('div');
         card.className = 'item-card';
         card.innerHTML = `
           <div class="item-info">
             <h3>${proc.valorEsperado}</h3>
-            <p>${proc.mensagem.replace(/\n/g, ' ')}</p>
+            <p>${msgResumo}</p>
             <span class="item-badge">${ageLabel}</span>
             <span class="item-badge item-badge-warning">${proc.correspondenciaExata ? 'Exato' : 'Contém'}</span>
           </div>
@@ -390,7 +707,7 @@ ATALHOS DISPONÍVEIS:
     procMin.value = proc.idadeMin !== undefined ? proc.idadeMin : '';
     procMax.value = proc.idadeMax !== undefined ? proc.idadeMax : '';
     procExato.checked = proc.correspondenciaExata === true;
-    procMsg.value = proc.mensagem;
+    procMsg.value = proc.mensagem || '';
     editProcIdx.value = idx;
     btnSalvarProc.textContent = 'Salvar Alterações';
   }
@@ -398,14 +715,19 @@ ATALHOS DISPONÍVEIS:
   btnSalvarProc.addEventListener('click', (e) => {
     e.preventDefault();
     const termo = procTermo.value.trim().toUpperCase();
-    const minVal = procMin.value.trim();
-    const maxVal = procMax.value.trim();
+    const limites = lerLimitesIdade(procMin, procMax);
     const exato = procExato.checked;
     const mensagem = procMsg.value.trim().toUpperCase();
     const idx = editProcIdx.value;
 
-    if (!termo || !mensagem) {
-      alert('Termo do procedimento e mensagem são obrigatórios.');
+    if (limites.erro) {
+      alert(limites.erro);
+      return;
+    }
+
+    const temLimiteIdade = limites.idadeMin !== undefined || limites.idadeMax !== undefined;
+    if (!termo || (!mensagem && !temLimiteIdade)) {
+      alert('Informe o termo do procedimento e a mensagem de aviso (ou um limite de idade).');
       return;
     }
 
@@ -418,10 +740,8 @@ ATALHOS DISPONÍVEIS:
         correspondenciaExata: exato
       };
 
-      if (minVal !== '' && maxVal !== '') {
-        novoProc.idadeMin = parseInt(minVal, 10);
-        novoProc.idadeMax = parseInt(maxVal, 10);
-      }
+      if (limites.idadeMin !== undefined) novoProc.idadeMin = limites.idadeMin;
+      if (limites.idadeMax !== undefined) novoProc.idadeMax = limites.idadeMax;
 
       if (idx === '') {
         procedimentos.push(novoProc);
@@ -458,6 +778,8 @@ ATALHOS DISPONÍVEIS:
   const searchPrediag = document.getElementById('search-prediag');
 
   const prediagItem = document.getElementById('prediag-item');
+  const prediagMin = document.getElementById('prediag-min');
+  const prediagMax = document.getElementById('prediag-max');
   const prediagLista = document.getElementById('prediag-lista');
   const btnSalvarPrediag = document.getElementById('btn-salvar-prediag');
   const btnCancelarPrediag = document.getElementById('btn-cancelar-prediag');
@@ -485,6 +807,8 @@ ATALHOS DISPONÍVEIS:
 
   function resetFormPrediag() {
     prediagItem.value = '';
+    prediagMin.value = '';
+    prediagMax.value = '';
     prediagLista.value = '';
     editPrediagIdx.value = '';
     btnSalvarPrediag.textContent = 'Salvar';
@@ -496,18 +820,20 @@ ATALHOS DISPONÍVEIS:
       const prediags = data.prediagnosticosCustomizados || [];
       listPrediag.innerHTML = '';
 
-      const filtered = prediags.filter(p => 
-        p.itemAgendamento.toLowerCase().includes(query) || 
-        p.diagnosticos.join(' ').toLowerCase().includes(query)
-      );
+      const filtered = prediags
+        .map((prediag, origIndex) => ({ prediag, origIndex }))
+        .filter(({ prediag }) =>
+          prediag.itemAgendamento.toLowerCase().includes(query) ||
+          prediag.diagnosticos.join(' ').toLowerCase().includes(query)
+        );
 
       if (filtered.length === 0) {
         listPrediag.innerHTML = `<div style="text-align:center; padding:20px; font-size:12px; color:#94a3b8;">Nenhum pré diagnóstico encontrado.</div>`;
         return;
       }
 
-      filtered.forEach((prediag) => {
-        const origIndex = prediags.findIndex(p => p.itemAgendamento === prediag.itemAgendamento);
+      filtered.forEach(({ prediag, origIndex }) => {
+        const ageLabel = formatarBadgeIdade(prediag);
 
         const card = document.createElement('div');
         card.className = 'item-card';
@@ -515,6 +841,7 @@ ATALHOS DISPONÍVEIS:
           <div class="item-info">
             <h3>${prediag.itemAgendamento}</h3>
             <p>${prediag.diagnosticos.length} diagnóstico(s) listado(s)</p>
+            <span class="item-badge">${ageLabel}</span>
           </div>
           <div class="item-actions">
             <button class="btn-action btn-action-edit" data-idx="${origIndex}" title="Editar">✏️</button>
@@ -548,6 +875,8 @@ ATALHOS DISPONÍVEIS:
     btnTogglePrediag.className = 'btn btn-danger btn-toggle-form';
 
     prediagItem.value = prediag.itemAgendamento;
+    prediagMin.value = prediag.idadeMin !== undefined ? prediag.idadeMin : '';
+    prediagMax.value = prediag.idadeMax !== undefined ? prediag.idadeMax : '';
     prediagLista.value = prediag.diagnosticos.join('\n');
     editPrediagIdx.value = idx;
     btnSalvarPrediag.textContent = 'Salvar Alterações';
@@ -556,8 +885,14 @@ ATALHOS DISPONÍVEIS:
   btnSalvarPrediag.addEventListener('click', (e) => {
     e.preventDefault();
     const item = prediagItem.value.trim().toUpperCase();
+    const limites = lerLimitesIdade(prediagMin, prediagMax);
     const listaText = prediagLista.value.trim();
     const idx = editPrediagIdx.value;
+
+    if (limites.erro) {
+      alert(limites.erro);
+      return;
+    }
 
     if (!item || !listaText) {
       alert('Item de agendamento e lista de diagnósticos são obrigatórios.');
@@ -572,6 +907,9 @@ ATALHOS DISPONÍVEIS:
         itemAgendamento: item,
         diagnosticos: diagnosticos
       };
+
+      if (limites.idadeMin !== undefined) novoPrediag.idadeMin = limites.idadeMin;
+      if (limites.idadeMax !== undefined) novoPrediag.idadeMax = limites.idadeMax;
 
       if (idx === '') {
         prediags.push(novoPrediag);
@@ -608,6 +946,8 @@ ATALHOS DISPONÍVEIS:
   const searchCid = document.getElementById('search-cid');
 
   const cidCodigo = document.getElementById('cid-codigo');
+  const cidMin = document.getElementById('cid-min');
+  const cidMax = document.getElementById('cid-max');
   const cidExato = document.getElementById('cid-exato');
   const cidMsg = document.getElementById('cid-msg');
   const btnSalvarCid = document.getElementById('btn-salvar-cid');
@@ -636,6 +976,8 @@ ATALHOS DISPONÍVEIS:
 
   function resetFormCid() {
     cidCodigo.value = '';
+    cidMin.value = '';
+    cidMax.value = '';
     cidExato.checked = true;
     cidMsg.value = '';
     editCidIdx.value = '';
@@ -648,25 +990,29 @@ ATALHOS DISPONÍVEIS:
       const cids = data.cidsCustomizados || [];
       listCids.innerHTML = '';
 
-      const filtered = cids.filter(c => 
-        c.valorEsperado.toLowerCase().includes(query) || 
-        c.mensagem.toLowerCase().includes(query)
-      );
+      const filtered = cids
+        .map((cid, origIndex) => ({ cid, origIndex }))
+        .filter(({ cid }) =>
+          cid.valorEsperado.toLowerCase().includes(query) ||
+          (cid.mensagem || '').toLowerCase().includes(query)
+        );
 
       if (filtered.length === 0) {
         listCids.innerHTML = `<div style="text-align:center; padding:20px; font-size:12px; color:#94a3b8;">Nenhum CID encontrado.</div>`;
         return;
       }
 
-      filtered.forEach((cid) => {
-        const origIndex = cids.findIndex(c => c.valorEsperado === cid.valorEsperado && c.mensagem === cid.mensagem);
+      filtered.forEach(({ cid, origIndex }) => {
+        const ageLabel = formatarBadgeIdade(cid);
+        const msgResumo = (cid.mensagem || '').replace(/\n/g, ' ') || 'Apenas limite de idade';
 
         const card = document.createElement('div');
         card.className = 'item-card';
         card.innerHTML = `
           <div class="item-info">
             <h3>${cid.valorEsperado}</h3>
-            <p>${cid.mensagem}</p>
+            <p>${msgResumo}</p>
+            <span class="item-badge">${ageLabel}</span>
             <span class="item-badge item-badge-warning">${cid.correspondenciaExata ? 'Exato' : 'Contém'}</span>
           </div>
           <div class="item-actions">
@@ -701,8 +1047,10 @@ ATALHOS DISPONÍVEIS:
     btnToggleCid.className = 'btn btn-danger btn-toggle-form';
 
     cidCodigo.value = cid.valorEsperado;
+    cidMin.value = cid.idadeMin !== undefined ? cid.idadeMin : '';
+    cidMax.value = cid.idadeMax !== undefined ? cid.idadeMax : '';
     cidExato.checked = cid.correspondenciaExata === true;
-    cidMsg.value = cid.mensagem;
+    cidMsg.value = cid.mensagem || '';
     editCidIdx.value = idx;
     btnSalvarCid.textContent = 'Salvar Alterações';
   }
@@ -710,12 +1058,19 @@ ATALHOS DISPONÍVEIS:
   btnSalvarCid.addEventListener('click', (e) => {
     e.preventDefault();
     const codigo = cidCodigo.value.trim().toUpperCase();
+    const limites = lerLimitesIdade(cidMin, cidMax);
     const exato = cidExato.checked;
     const mensagem = cidMsg.value.trim().toUpperCase();
     const idx = editCidIdx.value;
 
-    if (!codigo || !mensagem) {
-      alert('Código/termo do CID e mensagem são obrigatórios.');
+    if (limites.erro) {
+      alert(limites.erro);
+      return;
+    }
+
+    const temLimiteIdade = limites.idadeMin !== undefined || limites.idadeMax !== undefined;
+    if (!codigo || (!mensagem && !temLimiteIdade)) {
+      alert('Informe o código/termo do CID e a mensagem de aviso (ou um limite de idade).');
       return;
     }
 
@@ -727,6 +1082,9 @@ ATALHOS DISPONÍVEIS:
         mensagem: mensagem,
         correspondenciaExata: exato
       };
+
+      if (limites.idadeMin !== undefined) novoCid.idadeMin = limites.idadeMin;
+      if (limites.idadeMax !== undefined) novoCid.idadeMax = limites.idadeMax;
 
       if (idx === '') {
         cids.push(novoCid);
@@ -941,10 +1299,21 @@ ATALHOS DISPONÍVEIS:
               }
             };
 
+            const mesmaRegra = (a, b) =>
+              a.valorEsperado === b.valorEsperado &&
+              (a.mensagem || '') === (b.mensagem || '') &&
+              a.idadeMin === b.idadeMin &&
+              a.idadeMax === b.idadeMax;
+
+            const mesmoPrediag = (a, b) =>
+              a.itemAgendamento === b.itemAgendamento &&
+              a.idadeMin === b.idadeMin &&
+              a.idadeMax === b.idadeMax;
+
             mergeArrays('medicosCustomizados', (a, b) => a.nome === b.nome && a.crm === b.crm);
-            mergeArrays('procedimentosCustomizados', (a, b) => a.valorEsperado === b.valorEsperado && a.mensagem === b.mensagem);
-            mergeArrays('cidsCustomizados', (a, b) => a.valorEsperado === b.valorEsperado && a.mensagem === b.mensagem);
-            mergeArrays('prediagnosticosCustomizados', (a, b) => a.itemAgendamento === b.itemAgendamento);
+            mergeArrays('procedimentosCustomizados', mesmaRegra);
+            mergeArrays('cidsCustomizados', mesmaRegra);
+            mergeArrays('prediagnosticosCustomizados', mesmoPrediag);
 
             chrome.storage.local.set(newData, () => {
               mostrarMensagemOk('Backup Global Importado!');
@@ -964,17 +1333,23 @@ ATALHOS DISPONÍVEIS:
     });
   }
 
+  const mesmoItemRegra = (a, b) =>
+    a.valorEsperado === b.valorEsperado &&
+    (a.mensagem || '') === (b.mensagem || '') &&
+    a.idadeMin === b.idadeMin &&
+    a.idadeMax === b.idadeMax;
+
   setupImportExport('btn-export-medico', 'btn-import-medico', 'file-import-medico', 'medicosCustomizados', 
     (a, b) => a.nome === b.nome && a.crm === b.crm, renderMedicos);
     
   setupImportExport('btn-export-proc', 'btn-import-proc', 'file-import-proc', 'procedimentosCustomizados', 
-    (a, b) => a.valorEsperado === b.valorEsperado && a.mensagem === b.mensagem, renderProcedimentos);
+    mesmoItemRegra, renderProcedimentos);
     
   setupImportExport('btn-export-cid', 'btn-import-cid', 'file-import-cid', 'cidsCustomizados', 
-    (a, b) => a.valorEsperado === b.valorEsperado && a.mensagem === b.mensagem, renderCIDs);
+    mesmoItemRegra, renderCIDs);
 
   setupImportExport('btn-export-prediag', 'btn-import-prediag', 'file-import-prediag', 'prediagnosticosCustomizados', 
-    (a, b) => a.itemAgendamento === b.itemAgendamento, renderPrediag);
+    (a, b) => a.itemAgendamento === b.itemAgendamento && a.idadeMin === b.idadeMin && a.idadeMax === b.idadeMax, renderPrediag);
 
   // Render inicial após pequeno delay para garantir que os scripts de banco inicializaram
   setTimeout(() => {

@@ -3,6 +3,10 @@
 // ============================================
 
 function verificarHistoricoAutomatico() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('validacaoDuplicidade')) {
+    return;
+  }
+
   const inputItem = document.querySelector('mvcommons-autocomplete[formcontrolname="itemAgendamento"] input');
   
   if (!inputItem || inputItem.dataset.boosterValidated) return;
@@ -12,6 +16,10 @@ function verificarHistoricoAutomatico() {
 
   // Monitora quando um item é selecionado ou alterado
   const handler = () => {
+    if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('validacaoDuplicidade')) {
+      return;
+    }
+
     const itemSelecionado = inputItem.value.trim().toUpperCase();
     
     if (itemSelecionado.length < 3 || itemSelecionado === ultimoItemVerificado) return;
@@ -118,19 +126,24 @@ function aoPararDeDigitar(evento) {
 }
 
 function verificarTodos() {
+  const regrasAtivas = typeof isFuncionalidadeAtiva !== 'function' || isFuncionalidadeAtiva('monitorRegras');
+  const bloqueioEndAtivo = typeof isFuncionalidadeAtiva !== 'function' || isFuncionalidadeAtiva('bloqueioEndereco');
+  const bloqueioCidAtivo = typeof isFuncionalidadeAtiva !== 'function' || isFuncionalidadeAtiva('bloqueioCid');
 
   let encontrou = false;
 
-  regras.forEach((regra) => {
-    const elementos = document.querySelectorAll(regra.seletor);
+  if (regrasAtivas) {
+    regras.forEach((regra) => {
+      const elementos = document.querySelectorAll(regra.seletor);
 
-    for (const elemento of elementos) {
-      if (verificarElemento(elemento)) {
-        encontrou = true;
-        break;
+      for (const elemento of elementos) {
+        if (verificarElemento(elemento)) {
+          encontrou = true;
+          break;
+        }
       }
-    }
-  });
+    });
+  }
 
   const cidadeDom = obterCidadeDoPaciente();
   if (cidadeDom) {
@@ -155,8 +168,10 @@ function verificarTodos() {
   const isMenor14 = (idade !== null && idade < 14);
   const isInModalCadastro = document.querySelector('app-pesquisa-cadastro-cidadao-dialog') !== null;
 
-  if (!encontrou && !isPacienteVilaUrucuba && !isPacienteCidadeInvalida && !isDuplicidade) {
-    if (isMenor14 && !isInModalCadastro) {
+  const bloqueadoPorEndereco = bloqueioEndAtivo && (isPacienteVilaUrucuba || isPacienteCidadeInvalida);
+
+  if (!encontrou && !bloqueadoPorEndereco && !isDuplicidade) {
+    if (regrasAtivas && isMenor14 && !isInModalCadastro) {
       exibirNotificacao(`IDADE DO PACIENTE: ${idade} anos\n\nATENÇÃO: Paciente é menor de 14 anos.`, false, 'aviso');
     } else {
       removerNotificacao();
@@ -166,13 +181,17 @@ function verificarTodos() {
   verificarBloqueios(false);
   verificarPreDiagnosticos();
 
-  if (typeof verificarCidPrincipalPreenchido === 'function') {
-    verificarCidPrincipalPreenchido();
-  }
+  if (bloqueioCidAtivo) {
+    if (typeof verificarCidPrincipalPreenchido === 'function') {
+      verificarCidPrincipalPreenchido();
+    }
 
-  // Garante que os campos de hipótese/informação continuem bloqueados
-  // caso o Angular tente re-habilitá-los durante a renderização
-  if (!cidPrincipalPreenchido) {
-    bloquearCamposHipoteseInfo();
+    // Garante que os campos de hipótese/informação continuem bloqueados
+    // caso o Angular tente re-habilitá-los durante a renderização
+    if (!cidPrincipalPreenchido) {
+      bloquearCamposHipoteseInfo();
+    }
+  } else if (typeof desbloquearCamposHipoteseInfo === 'function') {
+    desbloquearCamposHipoteseInfo();
   }
 }

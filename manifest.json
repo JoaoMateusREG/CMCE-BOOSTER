@@ -60,7 +60,8 @@
     {
       "resources": [
         "interceptor.js",
-        "assets/*"
+        "assets/*",
+        "assets/gif/*"
       ],
       "matches": [
         "https://regulador.saude.pe.gov.br/*"

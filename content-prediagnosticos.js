@@ -2,6 +2,14 @@
 // PRÉ DIAGNÓSTICOS
 // ============================================
 function verificarPreDiagnosticos() {
+  if (typeof isFuncionalidadeAtiva === 'function' && !isFuncionalidadeAtiva('preDiagnosticos')) {
+    const btnPrediagExistente = document.getElementById('cmce-prediag-btn');
+    if (btnPrediagExistente) btnPrediagExistente.remove();
+    const modalExistente = document.getElementById('cmce-prediag-modal');
+    if (modalExistente) modalExistente.remove();
+    return;
+  }
+
   const inputItem = document.querySelector('mvcommons-autocomplete[formcontrolname="itemAgendamento"] input') || 
                     document.querySelector('input[formcontrolname="itemAgendamento"]') ||
                     document.querySelector('p-inputmask[formcontrolname="itemAgendamento"] input');
@@ -13,9 +21,18 @@ function verificarPreDiagnosticos() {
   if (inputItem && inputItem.value) {
     const valorItem = inputItem.value.trim().toUpperCase();
     if (valorItem.length >= 3) {
+      const idadePaciente = typeof obterIdadeDoPaciente === 'function' ? obterIdadeDoPaciente() : null;
       matchPrediag = prediagnosticosGlobais.find(p => {
         const ag = p.itemAgendamento.toUpperCase();
-        return valorItem === ag; // Apenas correspondência exata (após clicar no dropdown)
+        if (valorItem !== ag) return false;
+
+        const temMin = p.idadeMin !== undefined && p.idadeMin !== null && p.idadeMin !== '';
+        const temMax = p.idadeMax !== undefined && p.idadeMax !== null && p.idadeMax !== '';
+        if ((temMin || temMax) && idadePaciente !== null) {
+          if (temMin && idadePaciente < Number(p.idadeMin)) return false;
+          if (temMax && idadePaciente > Number(p.idadeMax)) return false;
+        }
+        return true;
       });
     }
   }
