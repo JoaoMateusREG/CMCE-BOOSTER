@@ -6,12 +6,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'preencherDados') {
     preencherDadosNoFormulario(request.dados);
   } else if (request.action === 'inserirCNS') {
-    const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
+    const cnsInput = typeof encontrarInputPorSeletores === 'function'
+      ? encontrarInputPorSeletores(SELETORES_CNS)
+      : document.querySelector('p-inputmask[controllabel="CNS"] input');
     if (cnsInput) {
       preencherInputAngular(cnsInput, request.valor);
     }
   } else if (request.action === 'inserirCPF') {
-    const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
+    const cpfInput = typeof encontrarInputPorSeletores === 'function'
+      ? encontrarInputPorSeletores(SELETORES_CPF)
+      : document.querySelector('p-inputmask[controllabel="CPF"] input');
     if (cpfInput) {
       preencherInputAngular(cpfInput, request.valor);
     }

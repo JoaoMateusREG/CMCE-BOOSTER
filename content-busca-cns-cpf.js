@@ -232,14 +232,20 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const valorLimpo = request.valor.replace(/\D/g, '');
         if (valorLimpo.length <= 11) {
             // É CPF
-            const seletorCpf = 'p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]';
-            const preencheu = preencherCampoExtracao(seletorCpf, valorLimpo);
-            if (!preencheu) alert('Campo CPF não encontrado na página.');
+            const cpfInput = encontrarInputPorSeletores(SELETORES_CPF);
+            if (cpfInput) {
+                preencherInputAngular(cpfInput, valorLimpo);
+            } else {
+                alert('Campo CPF não encontrado na página.');
+            }
         } else {
             // É CNS
-            const seletorCns = 'p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]';
-            const preencheu = preencherCampoExtracao(seletorCns, valorLimpo);
-            if (!preencheu) alert('Campo Cartão SUS (CNS) não encontrado na página.');
+            const cnsInput = encontrarInputPorSeletores(SELETORES_CNS);
+            if (cnsInput) {
+                preencherInputAngular(cnsInput, valorLimpo);
+            } else {
+                alert('Campo Cartão SUS (CNS) não encontrado na página.');
+            }
         }
     } else if (request.action === 'inserir_nome') {
         if(!preencherCampoExtracao('input[controllabel="Cidadão"]', request.valor)) {
@@ -292,9 +298,96 @@ function enviarAcaoSisreg(payload) {
   }
 }
 
+const SELETORES_CPF = [
+  'p-inputmask[controllabel="CPF"] input',
+  'p-inputmask[formcontrolname="cpf"] input',
+  'input[formcontrolname="cpf"]'
+];
+
+const SELETORES_CNS = [
+  'p-inputmask[controllabel="CNS"] input',
+  'p-inputmask[controllabel="Cartão SUS"] input',
+  'p-inputmask[formcontrolname="cartaoSus"] input',
+  'input[formcontrolname="cns"]'
+];
+
+function isElementoVisivel(el) {
+  if (!el || !el.isConnected) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') return false;
+  return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
+}
+
+function obterContextoFormularioAtivo() {
+  const btnFoto = document.querySelector('button.btn-add-foto');
+  if (!btnFoto) return null;
+  return btnFoto.closest('p-dialog, .ui-dialog, app-pesquisa-cadastro-cidadao-dialog') || null;
+}
+
+/**
+ * Localiza um input seguindo a ordem de prioridade dos seletores (e não a ordem do DOM),
+ * evitando que campos vazios/ocultos em telas de fundo capturem a busca antes do formulário ativo.
+ */
+function encontrarInputPorSeletores(seletores, minDigitos = 0) {
+  const contextoAtivo = obterContextoFormularioAtivo();
+  const digitos = (el) => (el && el.value ? el.value.replace(/\D/g, '') : '');
+  const noContexto = (el) => Boolean(contextoAtivo && contextoAtivo.contains(el));
+
+  if (contextoAtivo) {
+    for (const seletor of seletores) {
+      const elementos = Array.from(contextoAtivo.querySelectorAll(seletor));
+      if (minDigitos > 0) {
+        const valido = elementos.find((el) => isElementoVisivel(el) && digitos(el).length >= minDigitos);
+        if (valido) return valido;
+      } else {
+        const visivel = elementos.find((el) => isElementoVisivel(el));
+        if (visivel) return visivel;
+      }
+    }
+  }
+
+  for (const seletor of seletores) {
+    const elementos = Array.from(document.querySelectorAll(seletor));
+    if (elementos.length === 0) continue;
+
+    if (minDigitos > 0) {
+      const visiveisValidos = elementos.filter(
+        (el) => isElementoVisivel(el) && digitos(el).length >= minDigitos
+      );
+      if (visiveisValidos.length > 0) return visiveisValidos[visiveisValidos.length - 1];
+    } else {
+      const visiveis = elementos.filter((el) => isElementoVisivel(el));
+      if (visiveis.length > 0) return visiveis[visiveis.length - 1];
+    }
+  }
+
+  if (minDigitos > 0) {
+    for (const seletor of seletores) {
+      const ocultosValidos = Array.from(document.querySelectorAll(seletor)).filter(
+        (el) => digitos(el).length >= minDigitos
+      );
+      if (ocultosValidos.length > 0) {
+        const noCtx = ocultosValidos.find(noContexto);
+        return noCtx || ocultosValidos[ocultosValidos.length - 1];
+      }
+    }
+  }
+
+  for (const seletor of seletores) {
+    if (contextoAtivo) {
+      const noCtx = contextoAtivo.querySelector(seletor);
+      if (noCtx) return noCtx;
+    }
+    const fallback = document.querySelector(seletor);
+    if (fallback) return fallback;
+  }
+
+  return null;
+}
+
 function buscarCNS() {
   console.log('Buscar CNS clicado');
-  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
+  const cpfInput = encontrarInputPorSeletores(SELETORES_CPF, 11);
   const cpfValue = cpfInput && cpfInput.value ? cpfInput.value.replace(/\D/g, '') : '';
   if (cpfValue.length >= 11) {
     enviarAcaoSisreg({ action: 'buscarCNS', valor: cpfValue });
@@ -305,7 +398,7 @@ function buscarCNS() {
 
 function buscarCPF() {
   console.log('Buscar CPF clicado');
-  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
+  const cnsInput = encontrarInputPorSeletores(SELETORES_CNS, 15);
   const cnsValue = cnsInput && cnsInput.value ? cnsInput.value.replace(/\D/g, '') : '';
   if (cnsValue.length >= 15) {
     enviarAcaoSisreg({ action: 'buscarCPF', valor: cnsValue });
@@ -317,14 +410,14 @@ function buscarCPF() {
 function preencherCompleto() {
   console.log('Preencher Completo clicado');
   
-  const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input, p-inputmask[formcontrolname="cpf"] input, input[formcontrolname="cpf"]');
+  const cpfInput = encontrarInputPorSeletores(SELETORES_CPF, 11);
   const cpfValue = cpfInput && cpfInput.value ? cpfInput.value.replace(/\D/g, '') : '';
   if (cpfValue.length >= 11) {
     buscarDadosCompletos(cpfValue);
     return;
   }
   
-  const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input, p-inputmask[controllabel="Cartão SUS"] input, p-inputmask[formcontrolname="cartaoSus"] input, input[formcontrolname="cns"]');
+  const cnsInput = encontrarInputPorSeletores(SELETORES_CNS, 15);
   const cnsValue = cnsInput && cnsInput.value ? cnsInput.value.replace(/\D/g, '') : '';
   if (cnsValue.length >= 15) {
     buscarDadosCompletos(cnsValue);
@@ -366,13 +459,13 @@ function preencherDadosNoFormulario(dados) {
 
   // CPF
   if (dados.cpf) {
-    const cpfInput = document.querySelector('p-inputmask[controllabel="CPF"] input');
+    const cpfInput = encontrarInputPorSeletores(SELETORES_CPF);
     preencherInputAngular(cpfInput, dados.cpf);
   }
   
   // CNS
   if (dados.cns) {
-    const cnsInput = document.querySelector('p-inputmask[controllabel="CNS"] input');
+    const cnsInput = encontrarInputPorSeletores(SELETORES_CNS);
     preencherInputAngular(cnsInput, dados.cns);
   }
   
@@ -437,7 +530,7 @@ function preencherDadosNoFormulario(dados) {
   setTimeout(() => {
     const cepInput = document.querySelector('p-inputmask[controllabel="CEP"] input');
     if (cepInput && (!cepInput.value || cepInput.value.trim() === '')) {
-      preencherInput(cepInput, '55700-000');
+      preencherInputAngular(cepInput, '55700-000');
     }
 
     // Limpar campos de Logradouro e Bairro logo após preencher o CEP
