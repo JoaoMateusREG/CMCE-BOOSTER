@@ -3,68 +3,97 @@
 <head>
   <meta charset="UTF-8" />
   <title>CMCE BOOSTER</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Premium CSS System */
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: #f8fafc;
+      background: #f3f4f6;
       width: 480px;
       height: 600px;
       display: flex;
       flex-direction: column;
-      color: #1e293b;
+      color: #1f2937;
       overflow: hidden;
     }
 
-    /* Vibrant Gradient Header */
+    /* Cabeçalho no padrão dos cartões do CMCE BOOSTER */
     header {
-      background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
-      color: white;
-      padding: 16px 20px;
+      background: #f3f6fb;
+      color: #111827;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+      border-top: 4px solid #1976d2;
+      border-bottom: 1px solid #d1d5db;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
       z-index: 10;
     }
 
     header h1 {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.2px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      color: #111827;
     }
 
-    header h1 span {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 2px 6px;
+    .brand-badge {
+      background: #1976d2;
+      color: #ffffff;
+      padding: 2px 7px;
       border-radius: 4px;
-      font-size: 11px;
-      font-weight: 500;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
     }
 
     .version-badge {
       font-size: 11px;
-      opacity: 0.8;
-      background: rgba(0, 0, 0, 0.15);
-      padding: 2px 8px;
-      border-radius: 20px;
+      font-weight: 700;
+      color: #374151;
+      background: #e5e7eb;
+      padding: 2px 7px;
+      border-radius: 4px;
     }
 
-    /* Tabbed Navigation Bar */
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-header {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      width: auto;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-header:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1976d2;
+    }
+
+    /* Barra de abas */
     .tabs-bar {
       display: flex;
-      background: white;
-      border-bottom: 1px solid #e2e8f0;
+      background: #ffffff;
+      border-bottom: 1px solid #d1d5db;
       z-index: 5;
     }
 
@@ -72,31 +101,32 @@
       flex: 1;
       border: none;
       background: transparent;
-      padding: 12px 0;
-      font-size: 13px;
-      font-weight: 600;
-      color: #64748b;
+      padding: 10px 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #6b7280;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: color 0.15s, background 0.15s, border-color 0.15s;
       text-align: center;
-      border-bottom: 2px solid transparent;
+      border-bottom: 2.5px solid transparent;
     }
 
     .tab-btn:hover {
-      color: #4f46e5;
-      background: #f8fafc;
+      color: #1976d2;
+      background: #f9fafb;
     }
 
     .tab-btn.active {
-      color: #4f46e5;
-      border-bottom-color: #4f46e5;
+      color: #1976d2;
+      background: #eff6ff;
+      border-bottom-color: #1976d2;
     }
 
-    /* Scrollable Container Area */
+    /* Área rolável das abas */
     .tab-container {
       flex: 1;
       overflow-y: auto;
-      padding: 16px 20px;
+      padding: 14px 16px;
       display: none;
     }
 
@@ -105,52 +135,112 @@
       flex-direction: column;
     }
 
-    /* Card styling */
+    .tab-container > .card,
+    .tab-container > .btn,
+    .tab-container > .section-header,
+    .tab-container > .form-container,
+    .tab-container > .search-box {
+      flex-shrink: 0;
+    }
+
+    /* Cartão padrão unificado */
     .card {
-      background: white;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03), 0 2px 4px -1px rgba(0,0,0,0.02);
-      padding: 16px;
-      margin-bottom: 16px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      border-left: 5px solid #1976d2;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .card.card-success {
+      border-left-color: #2e7d32;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: #f3f6fb;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
+    }
+
+    .badge-info {
+      background: #1976d2;
+      color: #ffffff;
+    }
+
+    .badge-success {
+      background: #2e7d32;
+      color: #ffffff;
+    }
+
+    .badge-aviso {
+      background: #f59e0b;
+      color: #111827;
     }
 
     .card-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #475569;
-      margin-bottom: 12px;
+      color: #111827;
+      margin-bottom: 0;
     }
 
-    /* Form Fields */
+    .card-body {
+      padding: 12px;
+    }
+
+    /* Campos de formulário */
     .form-group {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .form-group label {
       display: block;
       font-size: 12px;
-      font-weight: 600;
-      color: #475569;
+      font-weight: 700;
+      color: #374151;
       margin-bottom: 4px;
     }
 
     .form-control {
       width: 100%;
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
       font-size: 13px;
-      transition: all 0.2s;
+      color: #111827;
+      background: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s;
       outline: none;
       text-transform: uppercase;
     }
 
     .form-control:focus {
-      border-color: #4f46e5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+      border-color: #1976d2;
+      box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.18);
     }
 
     textarea.form-control {
@@ -162,80 +252,85 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
-      font-size: 13px;
-      font-weight: 500;
-      color: #475569;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
     }
 
     .checkbox-group input {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       cursor: pointer;
     }
 
     .form-row {
       display: flex;
-      gap: 12px;
+      gap: 10px;
     }
 
     .form-row .form-group {
       flex: 1;
     }
 
-    /* Buttons */
+    /* Botões */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 100%;
-      padding: 10px;
+      padding: 9px 12px;
       border: none;
-      border-radius: 6px;
+      border-radius: 5px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.2s, transform 0.1s;
       gap: 6px;
     }
 
+    .btn:active {
+      transform: translateY(1px);
+    }
+
     .btn-primary {
-      background: #4f46e5;
-      color: white;
+      background: #1976d2;
+      color: #ffffff;
     }
 
     .btn-primary:hover {
-      background: #4338ca;
+      background: #1565c0;
     }
 
     .btn-success {
-      background: #10b981;
-      color: white;
+      background: #2e7d32;
+      color: #ffffff;
     }
 
     .btn-success:hover {
-      background: #059669;
+      background: #256628;
     }
 
     .btn-danger {
-      background: #ef4444;
-      color: white;
+      background: #dc2626;
+      color: #ffffff;
     }
 
     .btn-danger:hover {
-      background: #dc2626;
+      background: #b91c1c;
     }
 
     .btn-secondary {
-      background: #e2e8f0;
-      color: #475569;
+      background: #e5e7eb;
+      color: #374151;
+      font-weight: 600;
     }
 
     .btn-secondary:hover {
-      background: #cbd5e1;
+      background: #d1d5db;
     }
 
-    /* Toggle Switch */
+    /* Switch */
     .switch-container {
       display: flex;
       align-items: center;
@@ -244,16 +339,16 @@
     }
 
     .switch-label {
-      font-size: 13px;
-      font-weight: 500;
-      color: #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
     }
 
     .switch {
       position: relative;
       display: inline-block;
-      width: 44px;
-      height: 24px;
+      width: 42px;
+      height: 22px;
     }
 
     .switch input {
@@ -270,79 +365,86 @@
       right: 0;
       bottom: 0;
       background-color: #cbd5e1;
-      transition: .3s;
-      border-radius: 24px;
+      transition: .25s;
+      border-radius: 22px;
     }
 
     .slider:before {
       position: absolute;
       content: "";
-      height: 18px;
-      width: 18px;
+      height: 16px;
+      width: 16px;
       left: 3px;
       bottom: 3px;
-      background-color: white;
-      transition: .3s;
+      background-color: #ffffff;
+      transition: .25s;
       border-radius: 50%;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
     }
 
     input:checked + .slider {
-      background-color: #10b981;
+      background-color: #2e7d32;
     }
 
     input:checked + .slider:before {
       transform: translateX(20px);
     }
 
-    /* Management Section (Lists & Forms) */
+    /* Seções de gerenciamento (listas e formulários) */
     .search-box {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       position: relative;
     }
 
     .search-box input {
-      padding-left: 32px;
+      padding-left: 30px;
     }
 
     .search-box::before {
       content: "🔍";
       position: absolute;
-      left: 10px;
+      left: 9px;
       top: 50%;
       transform: translateY(-50%);
       font-size: 12px;
-      opacity: 0.6;
+      opacity: 0.65;
     }
 
     .section-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f3f6fb;
+      border: 1px solid #d1d5db;
+      border-left: 4px solid #1976d2;
+      border-radius: 6px;
     }
 
     .section-header h2 {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      color: #334155;
+      color: #111827;
     }
 
     .btn-toggle-form {
-      padding: 4px 10px;
-      font-size: 11px;
+      padding: 5px 10px;
+      font-size: 11.5px;
       width: auto;
-      border-radius: 4px;
+      border-radius: 5px;
     }
 
-    /* Form Container */
+    /* Formulário retrátil */
     .form-container {
       display: none;
-      background: #f1f5f9;
+      background: #ffffff;
       padding: 12px;
       border-radius: 8px;
       margin-bottom: 12px;
-      border: 1px dashed #cbd5e1;
+      border: 1px solid #d1d5db;
+      border-left: 4px solid #2e7d32;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
 
     .form-container.open {
@@ -360,7 +462,7 @@
       padding: 8px;
     }
 
-    /* Scrollable items list */
+    /* Lista rolável */
     .items-list {
       flex: 1;
       overflow-y: auto;
@@ -371,7 +473,6 @@
       padding-right: 2px;
     }
 
-    /* Custom scrollbar */
     .items-list::-webkit-scrollbar,
     .tab-container::-webkit-scrollbar {
       width: 6px;
@@ -390,59 +491,62 @@
 
     .items-list::-webkit-scrollbar-thumb:hover,
     .tab-container::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #9ca3af;
     }
 
     .item-card {
-      background: white;
-      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-left: 4px solid #1976d2;
       border-radius: 8px;
-      padding: 12px;
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: all 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .item-card:hover {
-      border-color: #cbd5e1;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border-color: #93c5fd;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
     }
 
     .item-info {
       flex: 1;
-      padding-right: 12px;
+      padding-right: 10px;
     }
 
     .item-info h3 {
       font-size: 13px;
-      font-weight: 600;
-      color: #1e293b;
+      font-weight: 700;
+      color: #111827;
       margin-bottom: 2px;
       word-break: break-word;
     }
 
     .item-info p {
-      font-size: 11px;
-      color: #64748b;
-      line-height: 1.3;
+      font-size: 11.5px;
+      color: #4b5563;
+      line-height: 1.35;
       word-break: break-word;
     }
 
     .item-badge {
       display: inline-block;
-      font-size: 10px;
+      font-size: 10.5px;
       background: #eff6ff;
-      color: #2563eb;
+      color: #1976d2;
+      border: 1px solid #bfdbfe;
       padding: 1px 6px;
       border-radius: 4px;
-      font-weight: 500;
+      font-weight: 700;
       margin-top: 4px;
     }
 
     .item-badge-warning {
       background: #fffbeb;
-      color: #d97706;
+      color: #92400e;
+      border-color: #fcd34d;
     }
 
     .item-actions {
@@ -456,16 +560,16 @@
       cursor: pointer;
       width: 28px;
       height: 28px;
-      border-radius: 4px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
-      transition: all 0.2s;
+      transition: background 0.15s;
     }
 
     .btn-action-edit {
-      color: #3b82f6;
+      color: #1976d2;
     }
 
     .btn-action-edit:hover {
@@ -473,34 +577,35 @@
     }
 
     .btn-action-delete {
-      color: #ef4444;
+      color: #dc2626;
     }
 
     .btn-action-delete:hover {
       background: #fef2f2;
     }
 
-    /* Geral Tab Elements */
+    /* Mensagens de status */
     #ok-message,
-    #sisreg-cred-message {
+    #sisreg-cred-message,
+    #features-message {
       display: none;
       text-align: center;
-      color: #065f46;
-      font-weight: 600;
+      color: #166534;
+      font-weight: 700;
       font-size: 12px;
-      background: #d1fae5;
-      border: 1px solid #a7f3d0;
-      border-radius: 6px;
-      padding: 8px;
-      margin-top: 12px;
-      animation: fadeIn 0.3s;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 5px;
+      padding: 7px 10px;
+      margin-top: 10px;
+      animation: fadeIn 0.25s;
     }
 
     #ok-message.error,
     #sisreg-cred-message.error {
       color: #991b1b;
-      background: #fee2e2;
-      border-color: #fecaca;
+      background: #fef2f2;
+      border-color: #fca5a5;
     }
 
     .password-wrapper {
@@ -521,37 +626,27 @@
       cursor: pointer;
       font-size: 14px;
       padding: 4px;
-      color: #64748b;
+      color: #6b7280;
       line-height: 1;
     }
 
     .btn-toggle-visibility:hover {
-      color: #1e293b;
-    }
-
-    .card-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .card-header-row .card-title {
-      margin-bottom: 0;
+      color: #111827;
     }
 
     .cred-badge {
-      font-size: 10px;
-      font-weight: 600;
+      font-size: 10.5px;
+      font-weight: 700;
       padding: 2px 8px;
-      border-radius: 999px;
-      background: #f1f5f9;
-      color: #64748b;
+      border-radius: 4px;
+      background: #e5e7eb;
+      color: #374151;
     }
 
     .cred-badge.saved {
-      background: #d1fae5;
-      color: #065f46;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
     }
 
     .btn-row {
@@ -567,7 +662,7 @@
     .feature-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .feature-item {
@@ -575,8 +670,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 6px 0;
-      border-bottom: 1px solid #f1f5f9;
+      padding: 7px 0;
+      border-bottom: 1px solid #e5e7eb;
     }
 
     .feature-item:last-child {
@@ -591,14 +686,14 @@
 
     .feature-title {
       font-size: 12px;
-      font-weight: 600;
-      color: #1e293b;
+      font-weight: 700;
+      color: #111827;
       line-height: 1.3;
     }
 
     .feature-desc {
       font-size: 11px;
-      color: #64748b;
+      color: #4b5563;
       line-height: 1.25;
       margin-top: 2px;
     }
@@ -609,54 +704,40 @@
 
     .btn-xs-group {
       display: flex;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn-xs {
       padding: 3px 8px;
-      font-size: 10px;
-      font-weight: 600;
-      border: 1px solid #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid #d1d5db;
       border-radius: 4px;
-      background: #f8fafc;
-      color: #475569;
+      background: #ffffff;
+      color: #374151;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
 
     .btn-xs:hover {
-      background: #e2e8f0;
-      color: #1e293b;
-    }
-
-    #features-message {
-      display: none;
-      text-align: center;
-      color: #065f46;
-      font-weight: 600;
-      font-size: 12px;
-      background: #d1fae5;
-      border: 1px solid #a7f3d0;
-      border-radius: 6px;
-      padding: 6px 8px;
-      margin-top: 10px;
-      animation: fadeIn 0.3s;
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1976d2;
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-5px); }
+      from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>CMCE BOOSTER <span>PRO</span></h1>
-    <div style="display:flex; gap: 8px; align-items: center;">
+    <h1>CMCE BOOSTER <span class="brand-badge">PRO</span> <span class="version-badge">v1.9</span></h1>
+    <div class="header-actions">
       <input type="file" id="file-import-global" accept=".json" style="display:none;">
-      <button class="btn btn-secondary btn-toggle-form" id="btn-import-global" title="Importar Backup Global" style="padding: 2px 6px; font-size: 11px; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">📥 Importar</button>
-      <button class="btn btn-secondary btn-toggle-form" id="btn-export-global" title="Exportar Backup Global" style="padding: 2px 6px; font-size: 11px; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">📤 Exportar</button>
-      <div class="version-badge">v1.7</div>
+      <button class="btn-header" id="btn-import-global" title="Importar Backup Global">📥 Importar</button>
+      <button class="btn-header" id="btn-export-global" title="Exportar Backup Global">📤 Exportar</button>
     </div>
   </header>
 
@@ -666,74 +747,90 @@
     <button class="tab-btn" data-tab="tab-procedimentos">Procedimentos</button>
     <button class="tab-btn" data-tab="tab-cids">CIDs</button>
     <button class="tab-btn" data-tab="tab-prediagnosticos">Pré Diag</button>
-    <button class="tab-btn" data-tab="tab-extrator">Extrator IA</button>
   </nav>
 
   <!-- TAB: GERAL -->
   <div class="tab-container active" id="tab-geral">
     <div class="card">
-      <div class="card-title">Busca Automática SISREG</div>
-      <div class="form-group">
-        <input type="text" class="form-control" id="cpf-cns" placeholder="Digite CPF ou CNS do paciente...">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-badge badge-info">SISREG</span>
+          <div class="card-title">Busca Automática SISREG</div>
+        </div>
       </div>
-      <button class="btn btn-primary" id="buscarSisreg">🔍 Buscar no SISREG</button>
-      <div id="ok-message">OK!</div>
+      <div class="card-body">
+        <div class="form-group">
+          <input type="text" class="form-control" id="cpf-cns" placeholder="Digite CPF ou CNS do paciente...">
+        </div>
+        <button class="btn btn-primary" id="buscarSisreg">🔍 Buscar no SISREG</button>
+        <div id="ok-message">OK!</div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="card-header-row">
-        <div class="card-title">Acesso Automático SISREG</div>
+    <div class="card card-success">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-badge badge-success">LOGIN</span>
+          <div class="card-title">Acesso Automático SISREG</div>
+        </div>
         <span class="cred-badge" id="sisreg-cred-badge">Não configurado</span>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="sisreg-usuario">Operador (Login)</label>
-          <input type="text" class="form-control" id="sisreg-usuario" placeholder="Operador SISREG" autocomplete="off" style="text-transform: none;">
-        </div>
-        <div class="form-group">
-          <label for="sisreg-senha">Senha</label>
-          <div class="password-wrapper">
-            <input type="password" class="form-control" id="sisreg-senha" placeholder="Senha SISREG" autocomplete="off" style="text-transform: none;">
-            <button type="button" class="btn-toggle-visibility" id="btn-toggle-sisreg-senha" title="Mostrar/Ocultar senha">👁️</button>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sisreg-usuario">Operador (Login)</label>
+            <input type="text" class="form-control" id="sisreg-usuario" placeholder="Operador SISREG" autocomplete="off" style="text-transform: none;">
+          </div>
+          <div class="form-group">
+            <label for="sisreg-senha">Senha</label>
+            <div class="password-wrapper">
+              <input type="password" class="form-control" id="sisreg-senha" placeholder="Senha SISREG" autocomplete="off" style="text-transform: none;">
+              <button type="button" class="btn-toggle-visibility" id="btn-toggle-sisreg-senha" title="Mostrar/Ocultar senha">👁️</button>
+            </div>
           </div>
         </div>
+        <div class="switch-container" style="margin-bottom: 10px;">
+          <span class="switch-label">Fazer login automático ao abrir o SISREG</span>
+          <label class="switch">
+            <input type="checkbox" id="toggleAutoLoginSisreg" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-success" id="btn-salvar-sisreg">💾 Salvar Credenciais</button>
+          <button type="button" class="btn btn-primary" id="btn-abrir-sisreg">🌐 Abrir SISREG</button>
+          <button type="button" class="btn btn-danger" id="btn-limpar-sisreg" title="Limpar credenciais salvas" style="flex: 0 0 auto; width: auto; padding: 9px 12px;">🗑️</button>
+        </div>
+        <div id="sisreg-cred-message"></div>
       </div>
-      <div class="switch-container" style="margin-bottom: 10px;">
-        <span class="switch-label">Fazer login automático ao abrir o SISREG</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleAutoLoginSisreg" checked>
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-success" id="btn-salvar-sisreg">💾 Salvar Credenciais</button>
-        <button type="button" class="btn btn-primary" id="btn-abrir-sisreg">🌐 Abrir SISREG</button>
-        <button type="button" class="btn btn-danger" id="btn-limpar-sisreg" title="Limpar credenciais salvas" style="flex: 0 0 auto; width: auto; padding: 10px 12px;">🗑️</button>
-      </div>
-      <div id="sisreg-cred-message"></div>
     </div>
 
     <div class="card">
-      <div class="card-header-row">
-        <div class="card-title">Funcionalidades da Extensão</div>
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-badge badge-info">RECURSOS</span>
+          <div class="card-title">Funcionalidades</div>
+        </div>
         <div class="btn-xs-group">
           <button type="button" class="btn-xs" id="btn-ativar-todas">Ativar todas</button>
           <button type="button" class="btn-xs" id="btn-desativar-todas">Desativar todas</button>
         </div>
       </div>
-      <div class="feature-list" id="features-list">
-        <div class="feature-item">
-          <div class="feature-info">
-            <div class="feature-title">Remover telas de carregamento</div>
-            <div class="feature-desc">Remove automaticamente o overlay de loading do sistema</div>
+      <div class="card-body">
+        <div class="feature-list" id="features-list">
+          <div class="feature-item">
+            <div class="feature-info">
+              <div class="feature-title">Remover telas de carregamento</div>
+              <div class="feature-desc">Remove automaticamente o overlay de loading do sistema</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleRemover">
+              <span class="slider"></span>
+            </label>
           </div>
-          <label class="switch">
-            <input type="checkbox" id="toggleRemover">
-            <span class="slider"></span>
-          </label>
         </div>
+        <div id="features-message"></div>
       </div>
-      <div id="features-message"></div>
     </div>
 
     <button class="btn btn-secondary" id="mostrarAtalhos">⌨️ Ver Atalhos do Autocomplete</button>
@@ -786,25 +883,6 @@
     <!-- List of Pre Diags -->
     <div class="items-list" id="list-prediag">
       <!-- Loaded dynamically -->
-    </div>
-  </div>
-
-  <!-- TAB: EXTRATOR IA -->
-  <div class="tab-container" id="tab-extrator">
-    <div class="card">
-      <div class="card-title">Extrair Guia de Encaminhamento</div>
-      <p style="font-size:12px; color:#64748b; margin-bottom: 12px;">Selecione o PDF para extrair os dados e preencher automaticamente.</p>
-      
-      <input type="file" id="extrator-pdf-input" accept="application/pdf" style="display:none">
-      <button class="btn btn-primary" id="btn-selecionar-pdf" style="background:#673ab7; margin-bottom:12px;">📄 Selecionar PDF</button>
-      
-      <div id="extrator-loading" style="display:none; font-size:12px; color:#673ab7; font-weight:bold; margin-bottom:12px;">Processando com IA... Aguarde...</div>
-      <div id="extrator-erro" style="display:none; font-size:12px; color:#ef4444; font-weight:bold; margin-bottom:12px;"></div>
-      
-      <div id="extrator-resultados" style="display:none; flex-direction:column; gap:6px;">
-        <strong style="font-size:12px; color:#333;">Dados Extraídos (Clique para Inserir):</strong>
-        <div id="botoes-extrator"></div>
-      </div>
     </div>
   </div>
 

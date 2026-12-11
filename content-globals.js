@@ -20,6 +20,7 @@ let processandoHistorico = false;
 let ultimoItemVerificado = null;
 let notificacaoPersistente = false;
 let dadosHistoricoBrutos = [];
+let ultimoHistoricoTimestamp = 0;
 
 // Controle de Bloqueios (Vila Uruçuba / Cidade / Duplicidade)
 let isPacienteVilaUrucuba = false;
@@ -43,9 +44,11 @@ const FUNCIONALIDADES_PADRAO = {
   botoesSisreg: true,
   monitorRegras: true,
   validacaoDuplicidade: true,
+  copiarDadosFaltou: true,
   bloqueioCid: true,
   bloqueioEndereco: true,
   destaqueIncompletos: true,
+  destaqueVagas: true,
   botaoContinuar: true,
   preDiagnosticos: true,
   espelhamentoCampos: true,
@@ -67,6 +70,7 @@ function aplicarEstadoFuncionalidades() {
   if (typeof atualizarHeaderSistema === 'function') atualizarHeaderSistema();
   if (typeof substituirFotoCidadao === 'function') substituirFotoCidadao();
   if (typeof destacarCidadaosIncompletos === 'function') destacarCidadaosIncompletos();
+  if (typeof verificarTelaDestaqueVagas === 'function') verificarTelaDestaqueVagas();
   if (typeof adicionarBotaoContinuar === 'function') adicionarBotaoContinuar();
   if (typeof reposicionarBotaoLimpar === 'function') reposicionarBotaoLimpar();
   if (typeof verificarPreDiagnosticos === 'function') verificarPreDiagnosticos();
@@ -86,6 +90,10 @@ function aplicarEstadoFuncionalidades() {
 
   if (!isFuncionalidadeAtiva('validacaoDuplicidade')) {
     isDuplicidade = false;
+  }
+
+  if (!isFuncionalidadeAtiva('copiarDadosFaltou') && typeof removerNotificacaoFaltou === 'function') {
+    removerNotificacaoFaltou();
   }
 
   if (!isFuncionalidadeAtiva('autocompleteMedicos') && window.medicoAutocomplete) {
@@ -142,11 +150,16 @@ function injetarInterceptor() {
 // Escuta os dados do histórico vindos do interceptor (interceptor.js -> window -> content.js)
 window.addEventListener('CMCE_HISTORY_DATA', (event) => {
   dadosHistoricoBrutos = event.detail;
-  console.log('CMCE BOOSTER - Dados brutos do histórico capturados:', dadosHistoricoBrutos.length, 'itens');
+  ultimoHistoricoTimestamp = Date.now();
+  console.log('CMCE BOOSTER - Dados brutos do histórico capturados:', Array.isArray(dadosHistoricoBrutos) ? dadosHistoricoBrutos.length : 0, 'itens');
 });
 
 window.addEventListener('CMCE_CIDADAO_DATA', (event) => {
   isDuplicidade = false;
+  ultimoItemVerificado = null;
+  if (typeof removerNotificacaoFaltou === 'function') {
+    removerNotificacaoFaltou();
+  }
   const dados = event.detail;
   
   if (dados && dados.logradouro && dados.logradouro.toUpperCase().includes('VILA URUÇUBA')) {

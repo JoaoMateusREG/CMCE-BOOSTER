@@ -39,6 +39,7 @@ const observerUnificado = new MutationObserver((mutations) => {
       // Funções visuais/estruturais
       atualizarHeaderSistema();
       destacarCidadaosIncompletos();
+      if (typeof verificarTelaDestaqueVagas === 'function') verificarTelaDestaqueVagas();
       adicionarBotaoContinuar();
       reposicionarBotaoLimpar();
       inicializarBloqueioCid();

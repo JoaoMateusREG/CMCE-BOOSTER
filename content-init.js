@@ -26,6 +26,7 @@ function iniciar() {
   atualizarHeaderSistema();
   substituirFotoCidadao();
   if (typeof reposicionarBotaoLimpar === 'function') reposicionarBotaoLimpar();
+  if (typeof verificarTelaDestaqueVagas === 'function') verificarTelaDestaqueVagas();
   
   // Inicializa funcionalidades baseadas em eventos (rodam 1x)
   inicializarEspelhamentoCampos();
@@ -63,6 +64,7 @@ function iniciar() {
     verificarFormulario();
     verificarHistoricoAutomatico();
     verificarTodos();
+    if (typeof verificarTelaDestaqueVagas === 'function') verificarTelaDestaqueVagas();
   }, 3000);
   
   // ============================================

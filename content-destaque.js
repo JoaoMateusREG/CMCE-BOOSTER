@@ -42,20 +42,13 @@ function destacarCidadaosIncompletos() {
           const badge = document.createElement('span');
           badge.className = 'badge-incompleto';
           badge.textContent = 'INCOMPLETO';
-          badge.style.color = 'white';
-          badge.style.backgroundColor = '#dc3545';
-          badge.style.padding = '2px 6px';
-          badge.style.borderRadius = '4px';
-          badge.style.marginLeft = '8px'; // Margem a esquerda pois fica depois do código
-          badge.style.fontSize = '0.85em';
-          badge.style.fontWeight = 'bold';
-          
+
           // Muda a cor do texto para destacar
-          tdNome.style.color = '#dc3545';
+          tdNome.style.color = '#dc2626';
           tdNome.style.fontWeight = 'bold';
-          tdId.style.color = '#dc3545';
+          tdId.style.color = '#dc2626';
           tdId.style.fontWeight = 'bold';
-          
+
           tdId.appendChild(badge); // Adiciona após o código
         }
         
@@ -96,15 +89,7 @@ function adicionarBotaoContinuar() {
     
     const btn = document.createElement('button');
     btn.id = 'btn-continuar-booster';
-    btn.className = 'ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only';
-    btn.style.backgroundColor = '#28a745';
-    btn.style.borderColor = '#28a745';
-    btn.style.color = '#fff';
-    btn.style.setProperty('margin-left', '15px', 'important');
-    btn.style.setProperty('padding', '0', 'important');
-    btn.style.setProperty('display', 'inline-flex', 'important');
-    btn.style.setProperty('align-items', 'center', 'important');
-    btn.style.setProperty('justify-content', 'center', 'important');
+    btn.className = 'ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only cmce-btn-continuar';
     
     const span = document.createElement('span');
     span.className = 'ui-button-text ui-clickable';

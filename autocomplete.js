@@ -24,19 +24,6 @@ class MedicoAutocomplete {
   createSuggestionBox() {
     this.suggestionBox = document.createElement('div');
     this.suggestionBox.className = 'medico-autocomplete-box';
-    this.suggestionBox.style.cssText = `
-      position: absolute;
-      background: white;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      max-height: 200px;
-      overflow-y: auto;
-      z-index: 999999;
-      display: none;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-    `;
     document.body.appendChild(this.suggestionBox);
   }
 
@@ -209,22 +196,22 @@ class MedicoAutocomplete {
     this.currentSuggestions.forEach((medico, index) => {
       const item = document.createElement('div');
       item.className = 'autocomplete-item';
-      item.style.cssText = `
-        padding: 8px 12px;
-        cursor: pointer;
-        border-bottom: 1px solid #eee;
-        transition: background 0.2s;
-      `;
-      
+
       // Formatação da sugestão
       const nomeCompleto = medico.nome.replace(/^DR[A]?\s+/i, ''); // Remove DR/DRA
       const especialidade = medico.especialidade;
       const crm = medico.crm;
-      
-      item.innerHTML = `
-        <div style="font-weight: 500; color: #333;">${nomeCompleto}</div>
-        <div style="font-size: 12px; color: #666; margin-top: 2px;">${especialidade} • ${crm}</div>
-      `;
+
+      const divNome = document.createElement('div');
+      divNome.className = 'autocomplete-item-nome';
+      divNome.textContent = nomeCompleto;
+
+      const divSub = document.createElement('div');
+      divSub.className = 'autocomplete-item-sub';
+      divSub.textContent = `${especialidade} • ${crm}`;
+
+      item.appendChild(divNome);
+      item.appendChild(divSub);
       
       // Eventos
       item.addEventListener('mouseenter', () => {
@@ -246,15 +233,9 @@ class MedicoAutocomplete {
 
   updateSelection() {
     const items = this.suggestionBox.querySelectorAll('.autocomplete-item');
-    
+
     items.forEach((item, index) => {
-      if (index === this.selectedIndex) {
-        item.style.backgroundColor = '#e3f2fd';
-        item.style.color = '#1976d2';
-      } else {
-        item.style.backgroundColor = 'white';
-        item.style.color = '#333';
-      }
+      item.classList.toggle('ativo', index === this.selectedIndex);
     });
   }
 

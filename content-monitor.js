@@ -55,19 +55,33 @@ function exibirNotificacao(mensagem, persistente = false, ehErro = false) {
   const notificacao = document.createElement("div");
   notificacao.className = "monitor-notificacao";
 
-  const icone = criarIconeModalAviso();
+  const ehBloqueio = ehErro === true || ehErro === 'erro';
+  const ehAviso = ehErro === 'aviso';
 
-  const textoMensagem = document.createElement("div");
-  textoMensagem.className = "monitor-texto";
+  if (ehBloqueio) {
+    notificacao.classList.add('erro');
+  } else if (ehAviso) {
+    notificacao.classList.add('aviso');
+  }
 
-  const paragrafos = mensagem.split("\n");
-  paragrafos.forEach((paragrafo) => {
-    const p = document.createElement("p");
-    p.textContent = paragrafo;
-    textoMensagem.appendChild(p);
-  });
+  const header = document.createElement("div");
+  header.className = "cmce-card-header";
+
+  const tituloWrap = document.createElement("div");
+  tituloWrap.className = "cmce-card-titulo-wrap";
+
+  const badge = document.createElement("span");
+  badge.className = `cmce-card-badge ${ehBloqueio ? 'cmce-badge-erro' : (ehAviso ? 'cmce-badge-aviso' : 'cmce-badge-success')}`;
+  badge.textContent = ehBloqueio ? 'BLOQUEIO' : (ehAviso ? 'ATENÇÃO' : 'INFORMATIVO');
+
+  const titulo = document.createElement("strong");
+  titulo.textContent = 'CMCE BOOSTER';
+
+  tituloWrap.appendChild(badge);
+  tituloWrap.appendChild(titulo);
 
   const botaoFechar = document.createElement("button");
+  botaoFechar.type = "button";
   botaoFechar.className = "monitor-botao-fechar";
   botaoFechar.textContent = "×";
   botaoFechar.title = "Fechar";
@@ -79,20 +93,41 @@ function exibirNotificacao(mensagem, persistente = false, ehErro = false) {
       notificacaoAtual.remove();
       notificacaoAtual = null;
     }
+    if (typeof reposicionarNotificacaoFaltou === 'function') {
+      reposicionarNotificacaoFaltou();
+    }
   });
 
-  notificacao.appendChild(icone);
-  notificacao.appendChild(textoMensagem);
-  notificacao.appendChild(botaoFechar);
+  header.appendChild(tituloWrap);
+  header.appendChild(botaoFechar);
 
-  if (ehErro === true || ehErro === 'erro') {
-    notificacao.classList.add('erro');
-  } else if (ehErro === 'aviso') {
-    notificacao.classList.add('aviso');
-  }
+  const conteudo = document.createElement("div");
+  conteudo.className = "monitor-conteudo";
+
+  const icone = criarIconeModalAviso();
+
+  const textoMensagem = document.createElement("div");
+  textoMensagem.className = "monitor-texto";
+
+  const paragrafos = mensagem.split("\n").filter((p, idx, arr) => p.trim() !== '' || (idx > 0 && idx < arr.length - 1));
+  paragrafos.forEach((paragrafo) => {
+    const p = document.createElement("p");
+    p.textContent = paragrafo;
+    textoMensagem.appendChild(p);
+  });
+
+  conteudo.appendChild(icone);
+  conteudo.appendChild(textoMensagem);
+
+  notificacao.appendChild(header);
+  notificacao.appendChild(conteudo);
 
   document.body.appendChild(notificacao);
   notificacaoAtual = notificacao;
+
+  if (typeof reposicionarNotificacaoFaltou === 'function') {
+    reposicionarNotificacaoFaltou();
+  }
 
   setTimeout(() => {
     notificacao.classList.add("mostrar");
@@ -107,6 +142,9 @@ function removerNotificacao() {
       if (notificacaoAtual) {
         notificacaoAtual.remove();
         notificacaoAtual = null;
+      }
+      if (typeof reposicionarNotificacaoFaltou === 'function') {
+        reposicionarNotificacaoFaltou();
       }
     }, 300);
   }

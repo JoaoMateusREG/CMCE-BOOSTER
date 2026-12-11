@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CMCE BOOSTER",
-  "version": "1.7",
+  "version": "1.9",
   "description": "Extensão unificada para CMCE: busca CNS/CPF, remove carregamento e monitora elementos",
   "action": {
     "default_popup": "popup.html"
@@ -27,6 +27,7 @@
         "content-listeners.js",
         "content-customizacao.js",
         "content-destaque.js",
+        "content-destaque-vagas.js",
         "content-bloqueio-cid.js",
         "content-observer.js",
         "content-init.js"
@@ -34,6 +35,16 @@
       "css": [
         "styles.css"
       ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://sisregiii.saude.gov.br/*"
+      ],
+      "js": [
+        "sisreg-session.js"
+      ],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],

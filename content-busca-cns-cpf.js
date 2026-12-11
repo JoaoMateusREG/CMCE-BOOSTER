@@ -35,110 +35,70 @@ function verificarFormulario() {
 function injetarBotoes() {
   const container = document.createElement('div');
   container.id = 'cmce-booster-buttons';
-  container.style.cssText = `
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    background: white;
-    padding: 10px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  `;
-  
+  container.className = 'cmce-sisreg-card';
+
+  const header = document.createElement('div');
+  header.className = 'cmce-card-header';
+
+  const tituloWrap = document.createElement('div');
+  tituloWrap.className = 'cmce-card-titulo-wrap';
+
+  const badge = document.createElement('span');
+  badge.className = 'cmce-card-badge cmce-badge-info';
+  badge.textContent = 'SISREG';
+
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Busca Rápida';
+
+  tituloWrap.appendChild(badge);
+  tituloWrap.appendChild(titulo);
+
   // Botão de fechar (X)
   const btnFechar = document.createElement('button');
-  btnFechar.textContent = '✕';
-  btnFechar.style.cssText = `
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    background: #f44336;
-    color: white;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 10px;
-    font-weight: bold;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-  `;
-  btnFechar.onmouseover = () => btnFechar.style.background = '#d32f2f';
-  btnFechar.onmouseout = () => btnFechar.style.background = '#f44336';
+  btnFechar.type = 'button';
+  btnFechar.className = 'cmce-card-fechar';
+  btnFechar.textContent = '×';
+  btnFechar.title = 'Fechar';
   btnFechar.onclick = () => {
     container.remove();
     botoesInjetados = false;
     console.log('Botões removidos manualmente');
   };
-  
+
+  header.appendChild(tituloWrap);
+  header.appendChild(btnFechar);
+
+  const body = document.createElement('div');
+  body.className = 'cmce-sisreg-body';
+
   // Botão Buscar CNS
   const btnBuscarCNS = document.createElement('button');
+  btnBuscarCNS.type = 'button';
+  btnBuscarCNS.className = 'cmce-btn cmce-btn-primary';
   btnBuscarCNS.textContent = 'Buscar CNS';
-  btnBuscarCNS.style.cssText = `
-    padding: 8px 16px;
-    background: #1976d2;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: background 0.2s;
-  `;
-  btnBuscarCNS.onmouseover = () => btnBuscarCNS.style.background = '#1565c0';
-  btnBuscarCNS.onmouseout = () => btnBuscarCNS.style.background = '#1976d2';
   btnBuscarCNS.onclick = () => buscarCNS();
-  
+
   // Botão Buscar CPF
   const btnBuscarCPF = document.createElement('button');
+  btnBuscarCPF.type = 'button';
+  btnBuscarCPF.className = 'cmce-btn cmce-btn-success';
   btnBuscarCPF.textContent = 'Buscar CPF';
-  btnBuscarCPF.style.cssText = `
-    padding: 8px 16px;
-    background: #058d49;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: background 0.2s;
-  `;
-  btnBuscarCPF.onmouseover = () => btnBuscarCPF.style.background = '#047a3f';
-  btnBuscarCPF.onmouseout = () => btnBuscarCPF.style.background = '#058d49';
   btnBuscarCPF.onclick = () => buscarCPF();
-  
+
   // Botão Preencher Completo
   const btnPreencherCompleto = document.createElement('button');
+  btnPreencherCompleto.type = 'button';
+  btnPreencherCompleto.className = 'cmce-btn cmce-btn-danger';
   btnPreencherCompleto.textContent = 'Preencher Completo';
-  btnPreencherCompleto.style.cssText = `
-    padding: 8px 16px;
-    background: #d32f2f;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: background 0.2s;
-  `;
-  btnPreencherCompleto.onmouseover = () => btnPreencherCompleto.style.background = '#c62828';
-  btnPreencherCompleto.onmouseout = () => btnPreencherCompleto.style.background = '#d32f2f';
   btnPreencherCompleto.onclick = () => preencherCompleto();
-  
-  container.appendChild(btnFechar);
-  container.appendChild(btnBuscarCNS);
-  container.appendChild(btnBuscarCPF);
-  container.appendChild(btnPreencherCompleto);
-  
+
+  body.appendChild(btnBuscarCNS);
+  body.appendChild(btnBuscarCPF);
+  body.appendChild(btnPreencherCompleto);
+
+  container.appendChild(header);
+  container.appendChild(body);
+
   document.body.appendChild(container);
   console.log('Botões injetados com sucesso!');
 }

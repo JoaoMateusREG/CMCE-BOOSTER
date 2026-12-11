@@ -14,33 +14,8 @@ function criarAvisoCidBloqueado() {
 
   const aviso = document.createElement('span');
   aviso.id = 'cmce-aviso-cid-bloqueado';
+  aviso.className = 'cmce-aviso-cid-bloqueado';
   aviso.textContent = '⚠ Preencha o CID primeiro';
-  aviso.style.cssText = `
-    display: inline-block;
-    margin-left: 10px;
-    padding: 2px 8px;
-    background-color: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffc107;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: bold;
-    vertical-align: middle;
-    animation: cmce-pulsar 2s ease-in-out infinite;
-  `;
-
-  // Injeta animação CSS se não existir
-  if (!document.getElementById('cmce-aviso-cid-style')) {
-    const style = document.createElement('style');
-    style.id = 'cmce-aviso-cid-style';
-    style.textContent = `
-      @keyframes cmce-pulsar {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.6; }
-      }
-    `;
-    document.head.appendChild(style);
-  }
 
   // Insere ao lado do label
   const label = container.querySelector('label');
@@ -159,9 +134,40 @@ function obterDescricaoCidPrincipal() {
 }
 
 function obterCodigoCidAtual() {
-  const cidInput = document.querySelector('p-inputmask[formcontrolname="codigoCidPrincipal"] input');
+  const cidInput = document.querySelector('p-inputmask[formcontrolname="codigoCidPrincipal"] input') ||
+                   document.querySelector('p-inputmask[controllabel="CID principal"] input');
   if (!cidInput) return '';
   return (cidInput.value || '').replace(/[\s._-]/g, '');
+}
+
+let codigoCidSuprimidoAutoDescricao = '';
+
+/**
+ * Atualiza o estado de bloqueio CID para um código preenchido via cópia de solicitação,
+ * liberando Hipótese/Informação sem anexar automaticamente a descrição do CID.
+ */
+function prepararCidCopiadoSemAutoDescricao(codigoCid) {
+  const codigoLimpo = (codigoCid || '').replace(/[\s._-]/g, '');
+  if (!codigoLimpo) return;
+
+  codigoCidSuprimidoAutoDescricao = codigoLimpo;
+  cidPrincipalPreenchido = true;
+  codigoCidAtual = codigoLimpo;
+  descricaoCidAtual = '';
+  desbloquearCamposHipoteseInfo();
+}
+
+/**
+ * Sincroniza descricaoCidAtual após o Angular preencher o autocomplete do CID,
+ * apenas se o texto já existir na Hipótese Diagnóstica.
+ */
+function sincronizarDescricaoCidCopiado(textoHipotese) {
+  const descricaoAtual = obterDescricaoCidPrincipal();
+  if (descricaoAtual && textoHipotese && textoHipotese.toUpperCase().includes(descricaoAtual)) {
+    descricaoCidAtual = descricaoAtual;
+  } else {
+    descricaoCidAtual = '';
+  }
 }
 
 function verificarCidPrincipalPreenchido() {
@@ -172,6 +178,14 @@ function verificarCidPrincipalPreenchido() {
 
   const codigoNovo = obterCodigoCidAtual();
   const temCid = codigoNovo.length >= 3;
+
+  if (temCid && codigoCidSuprimidoAutoDescricao && codigoNovo === codigoCidSuprimidoAutoDescricao) {
+    cidPrincipalPreenchido = true;
+    codigoCidAtual = codigoNovo;
+    codigoCidSuprimidoAutoDescricao = '';
+    desbloquearCamposHipoteseInfo();
+    return;
+  }
 
   // Caso 1: CID preenchido pela primeira vez
   if (temCid && !cidPrincipalPreenchido) {
@@ -213,6 +227,7 @@ function verificarCidPrincipalPreenchido() {
     const descricaoAnterior = descricaoCidAtual;
     cidPrincipalPreenchido = false;
     codigoCidAtual = '';
+    codigoCidSuprimidoAutoDescricao = '';
 
     // Remove a descrição dos campos
     if (descricaoAnterior) {
