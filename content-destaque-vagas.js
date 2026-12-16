@@ -105,13 +105,17 @@ function atualizarStatusUIDestaqueVagas(totalBlocos, totalDestacadas) {
   }
 
   const pill = document.getElementById('cmce-destaque-vagas-pill');
-  if (pill) {
+  const pillTextoEl = pill ? (pill.querySelector('.cmce-vagas-pill-acao') || pill) : null;
+  if (pillTextoEl) {
     if (termos.length > 0) {
-      pill.textContent = `Realçar vagas (${totalDestacadas}/${totalBlocos})`;
+      pillTextoEl.textContent = `Realçar vagas (${totalDestacadas}/${totalBlocos})`;
     } else if (totalBlocos > 0) {
-      pill.textContent = `Realçar vagas (${totalBlocos})`;
+      pillTextoEl.textContent = `Realçar vagas (${totalBlocos})`;
     } else {
-      pill.textContent = 'Realçar vagas';
+      pillTextoEl.textContent = 'Realçar vagas';
+    }
+    if (pill && !pill.classList.contains('cmce-arrastando') && typeof aplicarPosicaoPopup === 'function' && pill.dataset.cmcePopupKey) {
+      aplicarPosicaoPopup(pill, pill.dataset.cmcePopupKey);
     }
   }
 }
@@ -128,13 +132,16 @@ function salvarTermoVagas(novoTermo) {
 function criarPillDestaqueVagas() {
   if (document.getElementById('cmce-destaque-vagas-pill')) return;
 
-  const pill = document.createElement('button');
-  pill.type = 'button';
+  const pill = document.createElement('div');
   pill.id = 'cmce-destaque-vagas-pill';
   pill.className = 'cmce-vagas-pill';
-  pill.title = 'Abrir realce de vagas';
-  pill.textContent = 'Realçar vagas';
-  pill.addEventListener('click', () => {
+
+  const btnAbrir = document.createElement('button');
+  btnAbrir.type = 'button';
+  btnAbrir.className = 'cmce-vagas-pill-acao';
+  btnAbrir.title = 'Abrir realce de vagas';
+  btnAbrir.textContent = 'Realçar vagas';
+  btnAbrir.addEventListener('click', () => {
     painelVagasMinimizado = false;
     pill.remove();
     criarCardDestaqueVagas();
@@ -143,7 +150,12 @@ function criarPillDestaqueVagas() {
     if (input) input.focus();
   });
 
+  pill.appendChild(btnAbrir);
   document.body.appendChild(pill);
+
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(pill, pill, 'destaqueVagasPill');
+  }
 }
 
 function criarCardDestaqueVagas() {
@@ -242,6 +254,9 @@ function criarCardDestaqueVagas() {
   card.appendChild(body);
 
   document.body.appendChild(card);
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(card, header, 'destaqueVagasCard');
+  }
 }
 
 function temItensNaFilaExpectante() {

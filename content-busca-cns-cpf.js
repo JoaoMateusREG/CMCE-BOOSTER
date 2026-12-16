@@ -100,6 +100,9 @@ function injetarBotoes() {
   container.appendChild(body);
 
   document.body.appendChild(container);
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(container, header, 'sisregCard');
+  }
   console.log('Botões injetados com sucesso!');
 }
 

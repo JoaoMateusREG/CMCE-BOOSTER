@@ -179,11 +179,14 @@ function buscarDetalhesSolicitacaoRegulador(solicitacaoId) {
 }
 
 function calcularTopoNotificacaoFaltou() {
-  const notifMonitor = document.querySelector('.monitor-notificacao');
-  if (notifMonitor && document.body.contains(notifMonitor)) {
-    const rect = notifMonitor.getBoundingClientRect();
-    if (rect.height > 0) {
-      return `${Math.round(rect.bottom + 12)}px`;
+  const monitorTemPosicaoCustom = typeof obterPosicaoPopup === 'function' && Boolean(obterPosicaoPopup('monitorNotificacao'));
+  if (!monitorTemPosicaoCustom) {
+    const notifMonitor = document.querySelector('.monitor-notificacao');
+    if (notifMonitor && document.body.contains(notifMonitor)) {
+      const rect = notifMonitor.getBoundingClientRect();
+      if (rect.height > 0) {
+        return `${Math.round(rect.bottom + 12)}px`;
+      }
     }
   }
   return '20px';
@@ -192,7 +195,8 @@ function calcularTopoNotificacaoFaltou() {
 function reposicionarNotificacaoFaltou() {
   const topo = calcularTopoNotificacaoFaltou();
   const card = document.getElementById('cmce-faltou-notificacao');
-  if (card) {
+  const faltouTemPosicaoCustom = typeof obterPosicaoPopup === 'function' && Boolean(obterPosicaoPopup('faltouNotificacao'));
+  if (card && !faltouTemPosicaoCustom) {
     card.style.top = topo;
   }
   const toast = document.getElementById('cmce-faltou-toast');
@@ -397,6 +401,9 @@ function exibirNotificacaoFaltou(dadosCopia) {
   card.appendChild(actions);
 
   document.body.appendChild(card);
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(card, header, 'faltouNotificacao');
+  }
   setTimeout(() => card.classList.add('mostrar'), 10);
 }
 

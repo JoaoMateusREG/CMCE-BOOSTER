@@ -125,4 +125,7 @@ function abrirModalPreDiagnosticos(diagnosticos) {
   modal.appendChild(header);
   modal.appendChild(list);
   document.body.appendChild(modal);
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(modal, header, 'prediagModal');
+  }
 }

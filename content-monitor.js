@@ -125,6 +125,10 @@ function exibirNotificacao(mensagem, persistente = false, ehErro = false) {
   document.body.appendChild(notificacao);
   notificacaoAtual = notificacao;
 
+  if (typeof habilitarArrastoPopup === 'function') {
+    habilitarArrastoPopup(notificacao, header, 'monitorNotificacao');
+  }
+
   if (typeof reposicionarNotificacaoFaltou === 'function') {
     reposicionarNotificacaoFaltou();
   }
